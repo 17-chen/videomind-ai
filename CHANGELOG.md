@@ -1,6 +1,6 @@
 # Changelog
 
-2026-11-28：R8新增主动挂载探测命令，只在独立私有区域验证真实跨进程预留、SIGKILL恢复、继承保留和释放；现有API的512MiB存储tmpfs四项通过且探测/代码副本已清理，服务配置未改、Worker未启动。新增15项，55项定向与GitHub基线加本轮改动613项全量测试/Ruff通过；生产容量、Worker/跨容器/公开平台挂载及长期负载仍待验收。见 [核查](docs/VERIFICATION_2026-11-28.md) 与 [探测说明](docs/RESERVATION_MOUNT_PROBE.md)。
+2026-11-28：功能 `22dea17` 已同步GitHub，[CI 46161787795](https://github.com/17-chen/videomind-ai/actions/runs/46161787795)前后端、Chromium及固定hash检索全部通过。R8新增主动挂载探测命令，只在独立私有区域验证真实跨进程预留、SIGKILL恢复、继承保留和释放；现有API的512MiB存储tmpfs四项通过且探测/代码副本已清理，服务配置未改、Worker未启动。新增15项，55项定向与GitHub基线加本轮改动613项全量测试/Ruff通过；生产容量、Worker/跨容器/公开平台挂载及长期负载仍待验收。见 [核查](docs/VERIFICATION_2026-11-28.md) 与 [探测说明](docs/RESERVATION_MOUNT_PROBE.md)。
 
 2026-11-27：功能 `e13451e` 已同步GitHub，[CI 45993381017](https://github.com/17-chen/videomind-ai/actions/runs/45993381017)前后端、Chromium及固定hash检索全部通过。R8队列监控补只读一致事务和RLS完整视图检查，新增无效running租约/未知状态告警，快照CLI失败固定脱敏。新增17项回归，GitHub基线加本轮改动的598项全量测试/Ruff通过；原目录iCloud占位源码/Git对象仍不可读，未覆盖或reset，提交从独立临时检出完成，原目录历史/索引待恢复后核对。见 [核查](docs/VERIFICATION_2026-11-27.md)。
 

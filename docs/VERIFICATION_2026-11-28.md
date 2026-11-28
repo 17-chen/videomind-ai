@@ -9,7 +9,7 @@ R8新增显式probe_temporary_reservations CLI，在已存在目标下仅新建�
 - 55项定向测试/Ruff通过（6.23秒）；GitHub基线加本轮改动的 `python -m pytest -q` 全量613项通过（93.28秒），三组PostgreSQL opt-in全部启用。`ruff check app tests scripts` 通过；仅已有LangGraph弃用警告。
 - 新增15项覆盖真实完整流程、原有文件内容/mtime/配置保留、不安全根与祖先符号链接/父路径拒绝、参数和缺锁能力不回退、协议/超时的进程停止、部分初始化清理、未知条目保留及CLI脱敏。
 - 现有videomind-preview-api的实际/app/storage（512MiB tmpfs）实测四项passed、cleanup_complete=true、configuration_changed=false。采用白名单源码私有副本，不加载业务dotenv；只在该盘上创建并清理本次维护源码和探测区域，未替换运行源码或重启API。
-- 前端未改，本机未重复构建；GitHub CI结果另补。
+- 前端未改，本机未重复构建；功能提交 `22dea17` 的 [CI 46161787795](https://github.com/17-chen/videomind-ai/actions/runs/46161787795) 前后端全部通过，含pytest/Ruff/固定hash检索、前端单元/build/typecheck/lint及Chromium生产界面合成验收。
 
 ## 边界
 
