@@ -1,5 +1,7 @@
 # 项目上下文
 
+2026-11-28：R8新增主动挂载探测命令，只在独立私有区域验证真实跨进程预留、SIGKILL恢复、继承保留和释放；现有API的512MiB存储tmpfs四项通过且探测/代码副本已清理，服务配置未改、Worker未启动。新增15项，55项定向与GitHub基线加本轮改动613项全量测试/Ruff通过；生产容量、Worker/跨容器/公开平台挂载及长期负载仍待验收。见 [核查](docs/VERIFICATION_2026-11-28.md) 与 [探测说明](docs/RESERVATION_MOUNT_PROBE.md)。
+
 2026-11-27：功能 `e13451e` 已同步GitHub，[CI 45993381017](https://github.com/17-chen/videomind-ai/actions/runs/45993381017)前后端、Chromium及固定hash检索全部通过。R8队列监控补只读一致事务和RLS完整视图检查，新增无效running租约/未知状态告警，快照CLI失败固定脱敏。新增17项回归，GitHub基线加本轮改动的598项全量测试/Ruff通过；原目录iCloud占位源码/Git对象仍不可读，未覆盖或reset，提交从独立临时检出完成，原目录历史/索引待恢复后核对。见 [核查](docs/VERIFICATION_2026-11-27.md)。
 
 2026-11-26：功能 `1e44d7e` 已同步 GitHub，[CI 45793779799](https://github.com/17-chen/videomind-ai/actions/runs/45793779799) 前后端、Chromium及固定hash检索检查全部通过。R8新增默认关闭的同盘临时空间协作预留，生成/上传/对象缓存按活动预算准入，下载与音频子进程继承预留描述符；自动笔记在准入后调用模型。新增40项回归，84项定向及581项全量后端测试/Ruff通过。仅合成数据与真实本地锁/进程/媒体，实际余量部分使用替身；现有环境未启用、未重启服务或调用模型，真实挂载/长期多实例与全盘硬配额仍待验收。见 [核查](docs/VERIFICATION_2026-11-26.md) 与 [说明](docs/TEMPORARY_RESERVATIONS.md)。
@@ -46,7 +48,7 @@
 
 2026-11-08 运行补充：用户授权 Colima 4GB 扩容后，独立云预览前端 3001/API 8002/Worker 已运行；真实 HTTP ready=200、匿名 videos=401、云队列 queued/running/failed/expired=0，原本地 3000/8001 已恢复。Site URL=3001。功能 `57c0794` 的 CI 42452665353 前后端通过；双账号/本人模型仍未验收，见 [接入记录](docs/VERIFICATION_2026-11-08_SUPABASE.md)。
 
-> 最后核对：2026-11-27。优先以仓库代码、Git 状态和本次实测为准；不记录真实密钥。完整文档索引见 [项目资料入口](docs/PROJECT_MATERIALS.md)。
+> 最后核对：2026-11-28。优先以仓库代码、Git 状态和本次实测为准；不记录真实密钥。完整文档索引见 [项目资料入口](docs/PROJECT_MATERIALS.md)。
 
 **文档入口更新（2026-10-27）：**默认 `README.md` 为英文首页，`README.zh-CN.md` 为对应中文首页；原 README 保存在 `docs/archive/README.before-bilingual.zh-CN.md`，仅作历史参考。此次只修改文档，功能和真实服务验收状态未因此改变。
 

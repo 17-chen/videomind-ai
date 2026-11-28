@@ -18,6 +18,8 @@
 
 ## 按需查阅
 
+- [主动挂载探测](RESERVATION_MOUNT_PROBE.md)与[2026-11-28核查](VERIFICATION_2026-11-28.md)：独立探测区域验证实际锁/进程恢复；现有API的tmpfs已验，生产阈值/Worker/跨容器未验。
+
 - [2026-11-27队列监控完整性](VERIFICATION_2026-11-27.md)：只读一致快照、RLS拒绝、无效租约与未知状态告警；含iCloud占位文件导致的验证边界。
 
 - [可选同盘临时空间预留](TEMPORARY_RESERVATIONS.md)与[2026-11-26核查](VERIFICATION_2026-11-26.md)：跨进程预算、继承描述符和失效登记恢复；默认关闭，不是全盘硬配额。
