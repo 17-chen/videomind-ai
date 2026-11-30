@@ -43,3 +43,11 @@ MIN_MEDIA_FREE_SPACE_MB=1024
 登记目录是受信任的内部状态，不抵御同一UID的恶意进程或管理员篡改。磁盘空间、挂载或权限可以在准入后变化；目录文件系统被替换及不可中断的I/O也不具硬实时保证。模型输出大小仅在返回后可知，已知预留成功不保证模型响应可最终保存或不发生服务商计费。
 
 未提供按年龄自动清理业务文件、云端总空间预留或长期多实例负载验收。本轮仅使用合成数据、真实Linux锁/子进程和本地合成HTTP媒体；详见 [核查](VERIFICATION_2026-11-26.md)。
+
+## 只读容量观察（2026-11-30）
+
+`python -m scripts.reservation_status` 读取当前受保护环境的MEDIA_RESERVATION_DIR，不创建目录/锁、不回收登记、不读业务文件或模型配置正文。关闭时返回disabled/退出0；未创建登记锁时uninitialized/退出2，不擅自初始化。正常观察返回observed/退出0，包含活动/失效记录数、reserved_bytes、free_bytes、unreserved_free_bytes、required_stage_and_floor_bytes及maximum_stage_fits。最后一项仅表示本次观察是否能容纳配置阶段上限加余量，false不会被伪装为服务整体不健康或自动改配置。
+
+以非阻塞排他观测锁观察准入状态，逐条用描述符锁识别活动性；有效失效记录仍保留。不支持锁、锁忙、未知/坏/特殊/非私有记录、读取失败或并发删除均返回unavailable和固定reservation_read_failed、退出2；不输出路径/异常/对象身份。登记扫描最多4096条，每条128字节，设备号仅内部比较。普通读取可能更新atime，mutations_performed=false指不显式修改状态或文件。
+
+这不是全磁盘原子快照：既有写者可继续写入和释放，未接入写者也可消耗空间，结果只代表当次保守观察，不能承诺下一次准入成功。应分别在API/Worker实际环境运行；不证明它们共享同一登记目录。详见 [核查](VERIFICATION_2026-11-30.md)。
