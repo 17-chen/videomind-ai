@@ -59,3 +59,11 @@ PostgreSQL在干净专用Session中使用READ ONLY REPEATABLE READ并固定pg_ca
 当前只是按需运行的检查入口，未接生产调度、通知、日志汇聚或告警去重。没有向外部监控服务发送数据。后续可由部署监控读取退出码和固定 JSON 代码；这不代表本轮已配置持续监控。
 
 队列与磁盘不是同一时刻的原子快照，不保证未来的磁盘余量；不包含全局空间预留、远端对象配额、数据库磁盘、模型缓存、API/Auth 可用性、模型质量或 Worker 活性证明。路径检查只查询配置目标的文件系统，不提供并发路径替换的原子安全保证，不能据此扩展为删除器。云预览 API/Worker 各有独立 tmpfs，必须分别运行，容器视图不能代替宿主机监控。
+
+## 预留容量集成（2026-12-02）
+
+`checks.reservations`复用reservation_status的只读观察。MEDIA_RESERVATION_DIR为空时disabled，不读取登记目录；启用时核对全部已成功检查的媒体文件系统与登记目录同盘，不会用一个登记目录声称覆盖其他磁盘。未初始化、锁忙、坏记录、文件并发消失或设备不匹配，整体unavailable并给出reservation_read_failed，保留其他队列/磁盘检查结果。
+
+观察成功但maximum_stage_fits=false时返回attention和reservation_capacity_below_stage，即使实际磁盘free仍高于普通低空间阈值，也能识别活动预留造成的容量不足。容量需求使用实际准入配置MAX_MEDIA_STAGE_MB + MIN_MEDIA_FREE_SPACE_MB，不受CLI --min-free-mb覆盖；后者仍只用于物理余量告警。原始reservation_status的退出0仅代表观察成功，统一健康退出码由check_operations提供。
+
+观察使用短暂非阻塞排他锁，不创建/回收登记，不调用模型、数据库修复或改变配置。磁盘与预算仍非整个主机的原子快照，观察成功不保证下一次准入成功；多主机、网络盘和未接入写者仍有原边界。见 [核查](VERIFICATION_2026-12-02.md)。

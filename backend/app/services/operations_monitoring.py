@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable
 from sqlalchemy.orm import Session
 
 from app.services.task_monitoring import task_queue_snapshot
+from app.services.reservation_monitoring import reservation_snapshot
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,12 @@ def operations_snapshot(
         alerts.append('local_disk_free_below_minimum')
         if checks['local_disk']['status'] == 'ok':
             checks['local_disk']['status'] = 'attention'
+    reservation = reservation_snapshot(expected_devices=tuple(filesystems))
+    checks['reservations'] = reservation
+    if reservation['status'] in ('unavailable', 'uninitialized'):
+        unavailable.append('reservation_read_failed')
+    elif reservation['status'] == 'observed' and not reservation['maximum_stage_fits']:
+        alerts.append('reservation_capacity_below_stage')
     return {
         'checked_at': now.isoformat(),
         'status': 'unavailable' if unavailable else 'attention' if alerts else 'ok',

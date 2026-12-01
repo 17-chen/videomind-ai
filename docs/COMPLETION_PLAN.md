@@ -4,6 +4,8 @@
 
 ## 现在的状态
 
+2026-12-02：R8统一运营检查接入只读预留容量，扣除活动预算后不足以容纳配置阶段会告警；启用时核对全部媒体盘覆盖，未知登记/跨盘不可核对。关闭路径不读登记，未启用配置或操作真实任务。新增7项回归，632项全量/Ruff通过；见 [核查](VERIFICATION_2026-12-02.md)。
+
 2026-11-30：重试后功能 `41b292b` 已成功同步GitHub，[CI 46354026283](https://github.com/17-chen/videomind-ai/actions/runs/46354026283)前后端、Chromium及检索检查全部通过；R8新增reservation_status只读容量观察，聚合活动/失效登记及预算，计算扣除预留后能否容纳配置阶段；不初始化、不回收，锁忙/异常返回不可核对。新增12项回归，最终625项全量测试/Ruff通过；验证及iCloud工作区边界见 [核查](VERIFICATION_2026-11-30.md)。
 
 2026-11-28：功能 `22dea17` 已同步GitHub，[CI 46161787795](https://github.com/17-chen/videomind-ai/actions/runs/46161787795)前后端、Chromium及固定hash检索全部通过。R8新增主动挂载探测命令，只在独立私有区域验证真实跨进程预留、SIGKILL恢复、继承保留和释放；现有API的512MiB存储tmpfs四项通过且探测/代码副本已清理，服务配置未改、Worker未启动。新增15项，55项定向与GitHub基线加本轮改动613项全量测试/Ruff通过；生产容量、Worker/跨容器/公开平台挂载及长期负载仍待验收。见 [核查](VERIFICATION_2026-11-28.md) 与 [探测说明](RESERVATION_MOUNT_PROBE.md)。
