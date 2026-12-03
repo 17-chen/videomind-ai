@@ -65,6 +65,19 @@ python -m scripts.check_deployment --frontend-env-file /secure/frontend.env
 
 Supabase 的 Site URL、允许重定向 URL 和实际预发布地址保持一致；需按当前密码登录/注册/邮箱验证流程测试。只添加受控预发布域名，不因调试把所有任意域名开放为可信回调。[Supabase 重定向说明](https://supabase.com/docs/guides/auth/redirect-urls)。
 
+## 部署后的匿名 HTTPS 检查
+
+配置预检通过并启动目标服务后，从能访问目标入口的机器运行：
+
+```bash
+cd backend
+python -m scripts.check_preview_http --site-origin https://preview.example.com --api-origin https://api.example.com
+```
+
+两个参数填写 HTTPS origin，API 参数省略 `/api/v1`。命令验证 TLS，检查 `/auth` 返回 HTML、API 就绪响应为 ready、匿名视频列表返回 401，以及跨域预检允许预览站点携带 Authorization 和 Content-Type、拒绝测试来源。套接字超时为 5 秒。命令发出匿名 GET 和 OPTIONS 请求，输出固定检查名和布尔值。0 表示本组检查通过，1 表示至少一项失败，2 表示参数无效。
+
+预览若使用入口访问保护，应在能匿名访问 VideoMind 应用路径的受控环境运行检查。入口重定向或拦截会体现为对应检查失败，受保护入口另用浏览器验收。Worker 消费任务、账号隔离、邮箱跳转、真实模型及数据恢复沿用下列验收。
+
 ## 目标环境必须留下的验收证据
 
 - 两个真实账号的注册/验证、登录/退出、刷新/过期；A 不能读、改、处理、删除或检索 B 的资料。
