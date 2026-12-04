@@ -7,7 +7,14 @@ from cryptography.fernet import Fernet
 import pytest
 
 from app.core.config import Settings
-from scripts.check_deployment import check_configuration, public_origin, public_supabase_key
+from scripts.check_deployment import (
+    check_configuration,
+    check_worker_configuration,
+    load_worker_configuration,
+    main,
+    public_origin,
+    public_supabase_key,
+)
 
 
 @pytest.fixture
@@ -105,3 +112,60 @@ def test_invalid_settings_cli_never_leaks_pydantic_input_values():
     assert json.loads(result.stdout)['reason'] == 'configuration_unreadable_or_invalid'
     assert not result.stderr
     assert 'private-sentinel-value' not in result.stdout
+
+
+@pytest.mark.parametrize(('field', 'value', 'check'), [
+    ('database_url', 'postgresql+psycopg://other.private/app', 'worker_database_dsn_matches'),
+    ('user_api_key_encryption_key', 'another-private-key', 'worker_encryption_key_matches'),
+    ('video_storage_dir', '/other/media', 'worker_file_configuration_matches'),
+    ('chroma_collection', 'other-collection', 'worker_vector_configuration_matches'),
+    ('embedding_dimensions', 768, 'worker_embedding_configuration_matches'),
+])
+def test_worker_drift_reports_only_failed_check(deployment_config, field, value, check):
+    api, _ = deployment_config
+    result = check_worker_configuration(api, api.model_copy(update={field: value}))
+    assert {name for name, passed in result.items() if not passed} == {check}
+    assert str(value) not in json.dumps(result)
+
+
+def test_cloud_object_storage_allows_different_scratch_paths(deployment_config):
+    api, _ = deployment_config
+    api = api.model_copy(update={'file_storage_backend': 'supabase', 'vector_store_backend': 'pgvector'})
+    worker = api.model_copy(update={'video_storage_dir': '/worker/media'})
+    assert all(check_worker_configuration(api, worker).values())
+    worker.supabase_storage_bucket = 'other-bucket'
+    assert not check_worker_configuration(api, worker)['worker_file_configuration_matches']
+
+
+def test_worker_file_never_inherits_api_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'api-database')
+    monkeypatch.setenv('USER_API_KEY_ENCRYPTION_KEY', 'api-key')
+    monkeypatch.setenv('VECTOR_STORE_BACKEND', 'pgvector')
+    env_file = tmp_path / 'worker.env'
+    env_file.write_text('DATABASE_URL=worker-database\nUSER_API_KEY_ENCRYPTION_KEY=worker-key\n')
+    config = load_worker_configuration(env_file)
+    assert config.database_url == 'worker-database'
+    assert config.vector_store_backend == 'chroma'
+    env_file.write_text('DATABASE_URL=worker-database\n')
+    with pytest.raises(ValueError):
+        load_worker_configuration(env_file)
+
+
+def test_cli_blocks_different_worker_database(deployment_config, tmp_path, monkeypatch, capsys):
+    api, frontend = deployment_config
+    monkeypatch.setattr('app.core.config.settings', api)
+    for name, value in frontend.items():
+        monkeypatch.setenv(name, value)
+    env_file = tmp_path / 'worker.env'
+    env_file.write_text(
+        'APP_ENV=production\nAUTO_CREATE_DATABASE_TABLES=false\n'
+        'DATABASE_URL=other-private-dsn\n'
+        f'USER_API_KEY_ENCRYPTION_KEY={api.user_api_key_encryption_key}\n'
+    )
+    assert main(['--worker-env-file', str(env_file)]) == 2
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert report['status'] == 'blocked'
+    assert {name for name, passed in report['checks'].items() if not passed} == {'worker_database_dsn_matches'}
+    assert 'other-private-dsn' not in output
+    assert api.user_api_key_encryption_key not in output

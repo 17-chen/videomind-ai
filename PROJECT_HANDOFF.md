@@ -1,6 +1,8 @@
 # VideoMind AI 完整交接文档
 
-## 当前交接：2026-12-03（优先于下方历史记录）
+## 当前交接：2026-12-04（优先于下方历史记录）
+
+2026-12-04：R9 配置预检可比对 API 与 Worker 的数据库、加密主密钥、文件和向量设置。新增 8 项回归，隔离环境全量 648 项及 Ruff 通过。12-03 匿名 HTTPS 检查的 [GitHub CI](https://github.com/17-chen/videomind-ai/actions/runs/47054370295) 已通过。 见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
 
 2026-12-03：R9 新增部署后匿名 HTTPS 检查，核对登录页、API 就绪、匿名拒绝及跨域预检。隔离环境全量 640 项通过，最终版部署检查 30 项及 Ruff 通过。目标环境仍待部署和实测。见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
 

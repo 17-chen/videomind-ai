@@ -1,5 +1,7 @@
 # Changelog
 
+2026-12-04：R9 配置预检可比对 API 与 Worker 的数据库、加密主密钥、文件和向量设置。12-03 匿名 HTTPS 检查的 [GitHub CI](https://github.com/17-chen/videomind-ai/actions/runs/47054370295) 已通过。 见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
+
 2026-12-03：R9 新增部署后匿名 HTTPS 检查，核对登录页、API 就绪、匿名拒绝及跨域预检。目标环境仍待部署和实测。见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
 
 2026-12-02：功能 `bd6944c` 已同步GitHub，[CI 46689466472](https://github.com/17-chen/videomind-ai/actions/runs/46689466472)前后端、Chromium及固定hash检索全部通过。R8统一运营检查接入只读预留容量，扣除活动预算后不足以容纳配置阶段会告警；启用时核对全部媒体盘覆盖，未知登记/跨盘不可核对。关闭路径不读登记，未启用配置或操作真实任务。新增7项回归，632项全量/Ruff通过；见 [核查](docs/VERIFICATION_2026-12-02.md)。

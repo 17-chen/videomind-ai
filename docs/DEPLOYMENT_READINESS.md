@@ -61,6 +61,14 @@ python -m scripts.check_deployment --frontend-env-file /secure/frontend.env
 
 该文件只用于比对拟部署的前端变量，环境中已有值优先；本地 Compose 已导出的 localhost 配置会优先于文件，因此本机开发环境被阻止是预期结果。不要为使预检变绿而改写正在使用的本地 `.env`。CLI 不输出变量值、URL、密码、Key 或校验异常正文，不访问网络/数据库，不迁移/写文件。`configuration_passed` 只是配置形式通过；输出始终保留 `ready_for_public_users=false` 和待做真实验收清单。格式错误/无法读取返回 2，不能以退出 0 替代验收。
 
+如果 API 与 Worker 使用独立环境，在 API 的拟部署环境中把两份私有配置一并核对：
+
+```bash
+python -m scripts.check_deployment --frontend-env-file /secure/frontend.env --worker-env-file /secure/worker.env
+```
+
+Worker 文件应包含实际准备加载的配置，`DATABASE_URL` 和 `USER_API_KEY_ENCRYPTION_KEY` 必须显式填写。该文件不继承 API 环境，也不展开变量引用。检查比较两边的数据库连接串和加密主密钥，以及媒体后端、向量集合和 embedding 配置。当前约定两边使用同一数据库连接串，本地媒体使用一致的容器内路径。Supabase 媒体比较项目和桶，允许两边的临时目录不同。同名路径、桶或配置通过仍须在目标环境验证凭证权限、共享挂载和实际任务消费。诊断只输出固定检查名和布尔值。
+
 最终 API 启动沿用生产镜像：迁移后启动 Uvicorn，禁用原始访问日志和代理头信任。Worker 为 `python -m scripts.video_worker`，独立消费同库任务；Linux 音频监督和 init 回收条件见 [临时空间说明](TEMPORARY_STORAGE.md)。不要在迁移不兼容的情况下让多个实例同时无序迁移。`/health` 是进程存活；`/api/v1/health/ready` 核对数据库、向量库与所选文件后端；supabase 文件模式检查账本列及私有桶元数据。就绪成功仍不证明 Worker、完整文件权限、持久性或模型服务可用。
 
 Supabase 的 Site URL、允许重定向 URL 和实际预发布地址保持一致；需按当前密码登录/注册/邮箱验证流程测试。只添加受控预发布域名，不因调试把所有任意域名开放为可信回调。[Supabase 重定向说明](https://supabase.com/docs/guides/auth/redirect-urls)。

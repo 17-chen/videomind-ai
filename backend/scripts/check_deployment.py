@@ -166,9 +166,68 @@ def check_configuration(config: 'Settings', frontend: Mapping[str, str]) -> dict
     }
 
 
+def load_worker_configuration(path: Path) -> 'Settings':
+    from app.core.config import Settings
+    from dotenv import dotenv_values
+
+    class WorkerSettings(Settings):
+        @classmethod
+        def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+            # The Worker file describes another process. API env and dotenv values
+            # must not fill gaps in it or shadow its explicit values.
+            return (init_settings,)
+
+    with path.open(encoding='utf-8') as source:
+        values = {
+            key.lower(): value for key, value in dotenv_values(stream=source, interpolate=False).items()
+            if value is not None and key.lower() in Settings.model_fields
+        }
+    if not values.get('database_url') or not values.get('user_api_key_encryption_key'):
+        raise ValueError('Missing Worker deployment settings')
+    return WorkerSettings(**values)
+
+
+def check_worker_configuration(api: 'Settings', worker: 'Settings') -> dict[str, bool]:
+    def agrees(*fields: str) -> bool:
+        return all(getattr(api, field) == getattr(worker, field) for field in fields)
+
+    api_storage = api.file_storage_backend.lower()
+    worker_storage = worker.file_storage_backend.lower()
+    local_paths = ('video_storage_dir', 'audio_storage_dir', 'transcript_storage_dir', 'note_storage_dir')
+    shared_files = api_storage == worker_storage and (
+        (api_storage == 'local' and agrees(*local_paths))
+        or (
+            api_storage == 'supabase'
+            and public_origin(api.supabase_url) == public_origin(worker.supabase_url)
+            and agrees('supabase_storage_bucket')
+        )
+    )
+    shared_vectors = agrees('vector_store_backend')
+    if shared_vectors and api.vector_store_backend == 'chroma':
+        shared_vectors = agrees('chroma_mode', 'chroma_collection')
+        if api.chroma_mode == 'embedded':
+            shared_vectors = shared_vectors and agrees('chroma_persist_dir')
+        elif api.chroma_mode == 'http':
+            shared_vectors = shared_vectors and agrees('chroma_host', 'chroma_port')
+        else:
+            shared_vectors = False
+    return {
+        'worker_production_mode': worker.is_production,
+        'worker_explicit_migrations': not worker.auto_create_database_tables,
+        'worker_database_dsn_matches': agrees('database_url'),
+        'worker_encryption_key_matches': agrees('user_api_key_encryption_key'),
+        'worker_file_configuration_matches': shared_files,
+        'worker_vector_configuration_matches': shared_vectors,
+        'worker_embedding_configuration_matches': agrees('embedding_provider', 'embedding_dimensions') and (
+            api.embedding_provider == 'local_hash' or agrees('embedding_model')
+        ),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--frontend-env-file', type=Path, help='Read planned frontend variables from a local file; process env wins')
+    parser.add_argument('--worker-env-file', type=Path, help='Compare planned Worker settings from a separate local file')
     args = parser.parse_args(argv)
     try:
         # Defer Settings import so even a Pydantic error cannot echo secret inputs.
@@ -182,6 +241,11 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError('Missing environment file')
         frontend.update(os.environ)
         result = check_configuration(settings, frontend)
+        if args.worker_env_file:
+            worker_checks = check_worker_configuration(settings, load_worker_configuration(args.worker_env_file))
+            result['checks'].update(worker_checks)
+            if not all(worker_checks.values()):
+                result['status'] = 'blocked'
     except Exception:
         print(json.dumps({'status': 'blocked', 'reason': 'configuration_unreadable_or_invalid', 'ready_for_public_users': False}))
         return 2
