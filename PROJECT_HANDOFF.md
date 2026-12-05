@@ -1,8 +1,10 @@
 # VideoMind AI 完整交接文档
 
-## 当前交接：2026-12-04（优先于下方历史记录）
+## 当前交接：2026-12-05（优先于下方历史记录）
 
-2026-12-04：R9 配置预检可比对 API 与 Worker 的数据库、加密主密钥、文件和向量设置。新增 8 项回归，隔离环境全量 648 项及 Ruff 通过。12-03 匿名 HTTPS 检查的 [GitHub CI](https://github.com/17-chen/videomind-ai/actions/runs/47054370295) 已通过。 见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
+2026-12-05：R8 可复跑的 Docker 共享卷检查通过，确认跨容器预留可见、SIGKILL 后回收、合成媒体保留及临时资源清理。隔离环境 648 项后端测试及 Ruff 通过。目标平台挂载和长期负载仍待验收。 见 [操作说明](docs/RESERVATION_MOUNT_PROBE.md)。
+
+2026-12-04：R9 配置预检可比对 API 与 Worker 的数据库、加密主密钥、文件和向量设置。新增 8 项回归，隔离环境全量 648 项及 Ruff 通过。[本轮 CI](https://github.com/17-chen/videomind-ai/actions/runs/47270350052) 已通过。12-03 匿名 HTTPS 检查的 [GitHub CI](https://github.com/17-chen/videomind-ai/actions/runs/47054370295) 已通过。 见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
 
 2026-12-03：R9 新增部署后匿名 HTTPS 检查，核对登录页、API 就绪、匿名拒绝及跨域预检。隔离环境全量 640 项通过，最终版部署检查 30 项及 Ruff 通过。目标环境仍待部署和实测。见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。
 

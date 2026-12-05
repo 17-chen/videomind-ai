@@ -32,3 +32,15 @@ SIGKILL探测命令本身、主机掉电或不可中断I/O可能留下探测目�
 现有云预览API `/app/storage` 是512MiB tmpfs。本轮将白名单维护源码放入该盘上的独立私有代码副本，运行新工具；未替换API源码或重启服务。四项均passed、cleanup_complete=true、configuration_changed=false，代码副本也已清理。未打开真实用户文件、密钥或业务配置，未启动Worker。
 
 只验证了当前API挂载命名空间中的进程；停止的Worker未启动，不对其实际挂载或独立容器的共享锁作验收声明。公网目标平台、生产阈值和长期多实例仍待验收。完整检查见 [核查](VERIFICATION_2026-11-28.md)。
+
+## 跨容器共享卷检查（2026-12-05）
+
+在可访问 Docker 的主机上，从仓库的 `backend` 目录执行：
+
+```sh
+python -m scripts.check_container_reservations --image videomind-ai-backend
+```
+
+参数指向本机已有的 Linux 后端镜像。脚本使用镜像的 Python 依赖，将当前检出的少量探测源码复制到随机命名的新 Docker 卷。隔离容器共享该卷，网络关闭，不挂载现有业务目录或读取环境配置文件。脚本检查跨容器能否计入活动预留、持有容器是否以 SIGKILL 退出、后继准入是否回收登记，以及合成标记是否保留。全部通过且临时资源清理成功时返回 0，探测或清理失败返回 2；参数无效也返回 2。
+
+本机 Colima 的 Docker 命名卷四项检查及清理均通过。该结果覆盖同一 Docker 引擎上的新共享卷。实际预览 Worker 挂载、托管平台挂载、不同主机的共享文件系统和长期负载仍待核对。
