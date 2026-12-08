@@ -81,6 +81,33 @@ def test_text_uses_utf8_bytes_and_rejects_before_overwriting(stage_db, tmp_path)
     assert output.read_bytes() == b'original'
 
 
+def test_text_replace_failure_preserves_previous_file_and_cleans_temp(stage_db, tmp_path, monkeypatch):
+    output = tmp_path / 'note.md'
+    output.write_bytes(b'original')
+
+    def fail_replace(*_args):
+        raise OSError('synthetic replace failure')
+
+    monkeypatch.setattr(temporary_storage.os, 'replace', fail_replace)
+    with pytest.raises(OSError, match='synthetic replace failure'):
+        temporary_storage.write_bounded_text(output, 'updated')
+    assert output.read_bytes() == b'original'
+    assert list(tmp_path.iterdir()) == [output]
+
+
+def test_text_replaces_symlink_without_writing_its_target(stage_db, tmp_path):
+    target = tmp_path / 'other.md'
+    target.write_bytes(b'keep')
+    output = tmp_path / 'note.md'
+    output.symlink_to(target)
+
+    temporary_storage.write_bounded_text(output, 'updated')
+
+    assert target.read_bytes() == b'keep'
+    assert not output.is_symlink()
+    assert output.read_text() == 'updated'
+
+
 def test_upload_policy_and_stream_respect_stage_budget(stage_db, monkeypatch):
     db, video = stage_db
     monkeypatch.setattr(settings, 'max_upload_mb', 2)

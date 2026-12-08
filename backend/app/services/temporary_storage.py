@@ -1,8 +1,10 @@
 """Bounds for temporary outputs, separate from retained per-user storage quotas."""
 
 from pathlib import Path
+import os
 import shutil
 import stat
+import tempfile
 
 from fastapi import status
 
@@ -46,4 +48,12 @@ def write_bounded_text(path: Path, content: str) -> None:
         raise ApiError(STAGE_LIMIT_MESSAGE, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
     path.parent.mkdir(parents=True, exist_ok=True)
     ensure_free_space(path.parent, incoming_bytes=len(data))
-    path.write_bytes(data)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.text-', delete=False) as output:
+            temporary = Path(output.name)
+            output.write(data)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
