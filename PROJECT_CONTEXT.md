@@ -1,5 +1,7 @@
 # 项目上下文
 
+2026-12-09 R8 跨容器检查新增预算边界。持有容器耗尽合成预算时，另一容器的准入返回 507。持有容器退出后，同样的请求恢复准入。
+
 2026-12-05：R8 可复跑的 Docker 共享卷检查通过，确认跨容器预留可见、SIGKILL 后回收、合成媒体保留及临时资源清理。目标平台挂载和长期负载仍待验收。 见 [操作说明](docs/RESERVATION_MOUNT_PROBE.md)。
 
 2026-12-04：R9 配置预检可比对 API 与 Worker 的数据库、加密主密钥、文件和向量设置。12-03 匿名 HTTPS 检查的 [GitHub CI](https://github.com/17-chen/videomind-ai/actions/runs/47054370295) 已通过。 见 [部署步骤](docs/DEPLOYMENT_READINESS.md)。

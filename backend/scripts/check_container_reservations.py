@@ -63,6 +63,25 @@ def probe(image):
         return (json.dumps({'registry': '/probe/registry', 'output': '/probe/output', 'mode': mode}) + '\n').encode()
 
     worker = 'from scripts.probe_temporary_reservations import _worker; _worker()'
+    # Fix just the sampled free space for a deterministic admission boundary.
+    # The volume, reservation records and cross-container locks remain real.
+    admission = '''
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from app.services import temporary_reservations as reservations
+reservations.settings.media_reservation_dir = '/probe/registry'
+reservations.settings.min_media_free_space_mb = 0
+with patch.object(reservations.shutil, 'disk_usage', return_value=SimpleNamespace(free=1)):
+    try:
+        with reservations.reserve_temporary_space(Path('/probe/output'), 1):
+            print(json.dumps({'admitted': True}))
+    except reservations.ApiError as exc:
+        if exc.status_code != 507:
+            raise
+        print(json.dumps({'admitted': False}))
+'''
     try:
         docker('volume', 'create', volume)
         created = True
@@ -88,10 +107,13 @@ Path('output/keep').write_bytes(MARKER)
             if not selector.select(timeout=30) or holder.stdout.readline(128) != b'{"ready": true}\n':
                 raise ValueError('Holder did not acquire a reservation')
         checks['cross_container_visibility'] = json.loads(run('audit', worker, request('audit'))) == {'active_bytes': 2}
+        checks['competing_admission_denied'] = (
+            json.loads(run('contender', admission)) == {'admitted': False}
+        )
         docker('kill', '--signal', 'KILL', f'{volume}-holder')
         checks['holder_killed'] = holder.wait(timeout=10) == 137
         checks['recovered_after_container_exit'] = (
-            json.loads(run('recovery', worker, request('audit'))) == {'active_bytes': 1}
+            json.loads(run('recovery', admission)) == {'admitted': True}
         )
         run('verify', '''
 from pathlib import Path
