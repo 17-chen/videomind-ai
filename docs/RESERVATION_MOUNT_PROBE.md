@@ -46,3 +46,5 @@ python -m scripts.check_container_reservations --image videomind-ai-backend
 本机 Colima 的 Docker 命名卷四项检查及清理均通过。该结果覆盖同一 Docker 引擎上的新共享卷。实际预览 Worker 挂载、托管平台挂载、不同主机的共享文件系统和长期负载仍待核对。
 
 2026-12-09 扩展检查加入预算用尽时的拒绝及退出后的恢复准入。探测把这两次请求看到的可用容量固定为 1 字节，以稳定复现边界。共享卷、预算记录、进程锁和容器退出均为真实操作。目标环境的容量阈值仍需独立验证。
+
+2026-12-11 起，GitHub CI 的 `reservation-smoke` 任务在 Ubuntu runner 上用后端 Dockerfile 构建镜像，并执行同一探测命令。任务覆盖合成共享卷，目标平台挂载和容量仍按部署计划验收。

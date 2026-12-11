@@ -64,6 +64,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  reservation-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build backend image for the shared-volume check
+        run: docker build --tag videomind-reservation-ci .
+      - name: Check reservations across containers
+        run: python -m scripts.check_container_reservations --image videomind-reservation-ci
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
