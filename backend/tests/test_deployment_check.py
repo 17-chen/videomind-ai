@@ -169,3 +169,39 @@ def test_cli_blocks_different_worker_database(deployment_config, tmp_path, monke
     assert {name for name, passed in report['checks'].items() if not passed} == {'worker_database_dsn_matches'}
     assert 'other-private-dsn' not in output
     assert api.user_api_key_encryption_key not in output
+
+
+@pytest.mark.parametrize('path', ['relative/registry', '/', '/media/../registry', '//media/registry', '/media/\x00registry'])
+def test_deployment_blocks_invalid_reservation_path(deployment_config, path):
+    api, frontend = deployment_config
+    result = check_configuration(api.model_copy(update={'media_reservation_dir': path}), frontend)
+    assert result['status'] == 'blocked'
+    assert result['checks']['reservation_path_valid'] is False
+    assert path not in json.dumps(result)
+
+
+@pytest.mark.parametrize(('api_path', 'worker_path', 'matches'), [
+    ('', '', True),
+    ('/media/registry', '/media/registry/', True),
+    ('', '/media/registry', False),
+    ('/media/registry', '', False),
+    ('/media/registry', '/media/other-registry', False),
+])
+def test_shared_local_media_requires_one_reservation_registry(deployment_config, api_path, worker_path, matches):
+    api, _ = deployment_config
+    worker = api.model_copy(update={'media_reservation_dir': worker_path})
+    api.media_reservation_dir = api_path
+    assert check_worker_configuration(api, worker)['shared_local_reservation_configuration_matches'] is matches
+
+
+def test_separate_cloud_scratch_allows_distinct_valid_registries(deployment_config):
+    api, _ = deployment_config
+    api = api.model_copy(update={'file_storage_backend': 'supabase', 'media_reservation_dir': '/api/registry'})
+    worker = api.model_copy(update={'media_reservation_dir': '/worker/registry'})
+    assert all(check_worker_configuration(api, worker).values())
+    worker.media_reservation_dir = 'relative/registry'
+    worker.min_media_free_space_mb = 0
+    assert {name for name, passed in check_worker_configuration(api, worker).items() if not passed} == {
+        'worker_reservation_path_valid',
+        'worker_disk_free_space_floor_enabled',
+    }

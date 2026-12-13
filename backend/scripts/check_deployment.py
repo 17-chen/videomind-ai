@@ -9,7 +9,7 @@ import base64
 from collections.abc import Mapping
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
@@ -83,6 +83,13 @@ def public_supabase_key(value: str) -> bool:
         return False
 
 
+def valid_reservation_path(value: str) -> bool:
+    if not value:  # Disabled by default.
+        return True
+    path = PurePosixPath(value)
+    return path.anchor == '/' and len(path.parts) > 1 and '..' not in path.parts and '\x00' not in value
+
+
 def check_configuration(config: 'Settings', frontend: Mapping[str, str]) -> dict:
     from cryptography.fernet import Fernet
     from sqlalchemy.engine import make_url
@@ -150,6 +157,7 @@ def check_configuration(config: 'Settings', frontend: Mapping[str, str]) -> dict
         for kind in ('video', 'audio', 'transcript', 'note')
     ) and (config.vector_store_backend != 'chroma' or config.chroma_mode != 'embedded' or Path(config.chroma_persist_dir).is_absolute())
     checks['disk_free_space_floor_enabled'] = config.min_media_free_space_mb > 0
+    checks['reservation_path_valid'] = valid_reservation_path(config.media_reservation_dir)
     warnings = []
     if config.asr_provider == 'disabled':
         warnings.append('asr_disabled_subtitles_only')
@@ -217,6 +225,12 @@ def check_worker_configuration(api: 'Settings', worker: 'Settings') -> dict[str,
         'worker_database_dsn_matches': agrees('database_url'),
         'worker_encryption_key_matches': agrees('user_api_key_encryption_key'),
         'worker_file_configuration_matches': shared_files,
+        'worker_disk_free_space_floor_enabled': worker.min_media_free_space_mb > 0,
+        'worker_reservation_path_valid': valid_reservation_path(worker.media_reservation_dir),
+        'shared_local_reservation_configuration_matches': api_storage != 'local' or (
+            bool(api.media_reservation_dir) == bool(worker.media_reservation_dir)
+            and PurePosixPath(api.media_reservation_dir) == PurePosixPath(worker.media_reservation_dir)
+        ),
         'worker_vector_configuration_matches': shared_vectors,
         'worker_embedding_configuration_matches': agrees('embedding_provider', 'embedding_dimensions') and (
             api.embedding_provider == 'local_hash' or agrees('embedding_model')
