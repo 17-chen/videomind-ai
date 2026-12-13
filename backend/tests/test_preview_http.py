@@ -8,6 +8,7 @@ from scripts import check_preview_http as probe
 SITE = 'https://site.example'
 API = 'https://api.example'
 CORS = {'Access-Control-Allow-Origin': SITE}
+VIDEOS = '/api/v1/videos'
 
 
 @pytest.fixture
@@ -15,12 +16,12 @@ def responses(monkeypatch):
     responses = {
         (SITE, 'GET', '/auth', None): (200, {'Content-Type': 'text/html; charset=utf-8'}, None),
         (API, 'GET', '/api/v1/health/ready', None): (200, {}, {'status': 'ready'}),
-        (API, 'GET', probe.VIDEOS, SITE): (401, CORS, None),
-        (API, 'OPTIONS', probe.VIDEOS, SITE): (
+        (API, 'GET', VIDEOS, SITE): (401, CORS, None),
+        (API, 'OPTIONS', VIDEOS, SITE): (
             200, {**CORS, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type'},
             None,
         ),
-        (API, 'OPTIONS', probe.VIDEOS, probe.OTHER_ORIGIN): (400, {}, None),
+        (API, 'OPTIONS', VIDEOS, probe.OTHER_ORIGIN): (400, {}, None),
     }
 
     def request(origin, method, path, headers=None, *, read_json=False):
@@ -44,11 +45,11 @@ def test_preview_passes_and_prints_only_fixed_fields(responses, capsys):
 @pytest.mark.parametrize(('key', 'response', 'check'), [
     ((SITE, 'GET', '/auth', None), (302, {}, None), 'login_page_html'),
     ((API, 'GET', '/api/v1/health/ready', None), (200, {}, {'status': 'ok'}), 'api_readiness'),
-    ((API, 'GET', probe.VIDEOS, SITE), (200, CORS, None), 'anonymous_videos_denied'),
-    ((API, 'GET', probe.VIDEOS, SITE), (401, {}, None), 'anonymous_response_cors'),
-    ((API, 'OPTIONS', probe.VIDEOS, SITE), (200, {'Access-Control-Allow-Origin': '*'}, None),
+    ((API, 'GET', VIDEOS, SITE), (200, CORS, None), 'anonymous_videos_denied'),
+    ((API, 'GET', VIDEOS, SITE), (401, {}, None), 'anonymous_response_cors'),
+    ((API, 'OPTIONS', VIDEOS, SITE), (200, {'Access-Control-Allow-Origin': '*'}, None),
      'frontend_preflight_allowed'),
-    ((API, 'OPTIONS', probe.VIDEOS, probe.OTHER_ORIGIN), (400, {'Access-Control-Allow-Origin': '*'}, None),
+    ((API, 'OPTIONS', VIDEOS, probe.OTHER_ORIGIN), (400, {'Access-Control-Allow-Origin': '*'}, None),
      'untrusted_preflight_denied'),
 ])
 def test_preview_fails_with_fixed_diagnostic(responses, capsys, key, response, check):
@@ -64,3 +65,37 @@ def test_invalid_origin_never_makes_a_request(monkeypatch, capsys):
     monkeypatch.setattr(probe, 'request', request)
     assert probe.main(['--site-origin', 'https://user:secret@site.example', '--api-origin', API]) == 2
     assert json.loads(capsys.readouterr().out) == {'status': 'invalid_origins'}
+
+
+def test_full_api_base_routes_all_checks_through_custom_prefix(responses, capsys):
+    prefix = '/gateway/video/v2'
+    for key in list(responses):
+        origin, method, path, caller = key
+        if origin == API:
+            responses[(origin, method, path.replace('/api/v1', prefix, 1), caller)] = responses.pop(key)
+    assert probe.main(['--site-origin', SITE, '--api-base-url', API + prefix]) == 0
+    report = capsys.readouterr().out
+    assert all(json.loads(report)['checks'].values())
+    assert prefix not in report
+
+
+@pytest.mark.parametrize('base', [
+    'http://api.example/gateway',
+    'https://api.example',
+    'https://api.example/gateway/',
+    'https://api.example/gateway//v2',
+    'https://api.example/gateway/../v2',
+    'https://api.example/gateway/%2e%2e/v2',
+    'https://api.example/gateway/v2?token=private-value',
+    'https://api.example/gateway/v2#fragment',
+    'https://api.example/gateway/\nv2',
+    '\x00https://api.example/gateway/v2',
+    'https://user:private-value@api.example/gateway',
+])
+def test_invalid_api_base_never_makes_a_request(monkeypatch, capsys, base):
+    def request(*args, **kwargs):
+        pytest.fail('invalid API base reached the network')
+
+    monkeypatch.setattr(probe, 'request', request)
+    assert probe.main(['--site-origin', SITE, '--api-base-url', base]) == 2
+    assert json.loads(capsys.readouterr().out) == {'status': 'invalid_api_base_url'}

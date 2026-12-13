@@ -84,7 +84,9 @@ cd backend
 python -m scripts.check_preview_http --site-origin https://preview.example.com --api-origin https://api.example.com
 ```
 
-两个参数填写 HTTPS origin，API 参数省略 `/api/v1`。命令验证 TLS，检查 `/auth` 返回 HTML、API 就绪响应为 ready、匿名视频列表返回 401，以及跨域预检允许预览站点携带 Authorization 和 Content-Type、拒绝测试来源。套接字超时为 5 秒。命令发出匿名 GET 和 OPTIONS 请求，输出固定检查名和布尔值。0 表示本组检查通过，1 表示至少一项失败，2 表示参数无效。
+默认写法的两个参数填写 HTTPS origin，探测自动使用 `/api/v1`。自定义前缀时，用 `--api-base-url` 代替 `--api-origin`，填写与 `NEXT_PUBLIC_API_BASE_URL` 一致的完整 HTTPS 地址，例如 `https://api.example.com/gateway/v2`。前缀应由普通路径段组成，不包含末尾斜杠、查询参数或片段。
+
+命令验证 TLS，检查 `/auth` 返回 HTML、API 就绪响应为 ready、匿名视频列表返回 401，以及跨域预检允许预览站点携带 Authorization 和 Content-Type、拒绝测试来源。套接字超时为 5 秒。命令发出匿名 GET 和 OPTIONS 请求，输出固定检查名和布尔值。0 表示本组检查通过，1 表示至少一项失败，2 表示参数无效。
 
 预览若使用入口访问保护，应在能匿名访问 VideoMind 应用路径的受控环境运行检查。入口重定向或拦截会体现为对应检查失败，受保护入口另用浏览器验收。Worker 消费任务、账号隔离、邮箱跳转、真实模型及数据恢复沿用下列验收。
 

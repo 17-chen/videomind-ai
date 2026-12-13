@@ -2,6 +2,8 @@
 
 ## 当前交接：2026-12-13（优先于下方历史记录）
 
+2026-12-13 HTTPS 预发布探测支持完整 API 基地址。自定义前缀同时应用于就绪、匿名访问和跨域检查，原有默认前缀用法保留。73 项部署相关测试及 Ruff 通过。 上一轮部署预检的 GitHub CI 全部通过。 [CI 49102256121](https://github.com/17-chen/videomind-ai/actions/runs/49102256121)
+
 2026-12-13 部署预检核对 API 与 Worker 的磁盘预留配置。共享本地媒体盘时，两端须一致启用并使用同一登记路径，或都关闭。61 项部署相关测试及 Ruff 通过。12 月 11 日的 GitHub CI 全部通过，包含首次共享卷任务。 [CI 48697798259](https://github.com/17-chen/videomind-ai/actions/runs/48697798259)
 
 2026-12-11 将跨容器磁盘预留检查加入 GitHub CI。独立任务从后端 Dockerfile 构建镜像，在临时共享卷验证预算拒绝、退出恢复及资源清理。 12 月 9 日提交的 CI 已通过。 [CI 48252513813](https://github.com/17-chen/videomind-ai/actions/runs/48252513813)

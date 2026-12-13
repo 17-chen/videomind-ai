@@ -3,12 +3,13 @@
 import argparse
 from http.client import HTTPException, HTTPSConnection
 import json
+import re
 from urllib.parse import urlsplit
 
 from scripts.check_deployment import public_origin
 
 OTHER_ORIGIN = 'https://untrusted.invalid'
-VIDEOS = '/api/v1/videos'
+DEFAULT_API_PREFIX = '/api/v1'
 
 
 def request(origin, method, path, headers=None, *, read_json=False):
@@ -29,18 +30,36 @@ def request(origin, method, path, headers=None, *, read_json=False):
         connection.close()
 
 
-def check_preview(site, api):
+def parse_api_base(value):
+    if any(char.isspace() or ord(char) < 32 or char in '?#' for char in value):
+        return None
+    try:
+        parsed = urlsplit(value)
+        origin = public_origin(f'{parsed.scheme}://{parsed.netloc}')
+    except ValueError:
+        return None
+    # Permit plain route segments only, with no normalization by an ingress.
+    segments = parsed.path.split('/')[1:]
+    if origin is None or not segments or any(
+        part in ('.', '..') or not re.fullmatch(r'[A-Za-z0-9_.~-]+', part) for part in segments
+    ):
+        return None
+    return origin, parsed.path
+
+
+def check_preview(site, api, api_prefix=DEFAULT_API_PREFIX):
+    videos_path = f'{api_prefix}/videos'
     page, page_headers, _ = request(site, 'GET', '/auth')
-    ready, _, body = request(api, 'GET', '/api/v1/health/ready', read_json=True)
-    anonymous, anonymous_headers, _ = request(api, 'GET', VIDEOS, {'Origin': site})
+    ready, _, body = request(api, 'GET', f'{api_prefix}/health/ready', read_json=True)
+    anonymous, anonymous_headers, _ = request(api, 'GET', videos_path, {'Origin': site})
     preflight_headers = {
         'Origin': site,
         'Access-Control-Request-Method': 'GET',
         'Access-Control-Request-Headers': 'authorization,content-type',
     }
-    allowed, allowed_headers, _ = request(api, 'OPTIONS', VIDEOS, preflight_headers)
+    allowed, allowed_headers, _ = request(api, 'OPTIONS', videos_path, preflight_headers)
     rejected, rejected_headers, _ = request(
-        api, 'OPTIONS', VIDEOS, {**preflight_headers, 'Origin': OTHER_ORIGIN}
+        api, 'OPTIONS', videos_path, {**preflight_headers, 'Origin': OTHER_ORIGIN}
     )
     allowed_methods = {value.strip() for value in allowed_headers.get('Access-Control-Allow-Methods', '').split(',')}
     allowed_fields = {
@@ -66,14 +85,23 @@ def check_preview(site, api):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--site-origin', required=True)
-    parser.add_argument('--api-origin', required=True)
+    api_arguments = parser.add_mutually_exclusive_group(required=True)
+    api_arguments.add_argument('--api-origin', help='API HTTPS origin using the default /api/v1 prefix')
+    api_arguments.add_argument('--api-base-url', help='Full API HTTPS base URL including its route prefix')
     args = parser.parse_args(argv)
     site = public_origin(args.site_origin)
-    api = public_origin(args.api_origin)
-    if site is None or api is None:
+    api = public_origin(args.api_origin) if args.api_origin is not None else None
+    if site is None or (args.api_origin is not None and api is None):
         print(json.dumps({'status': 'invalid_origins'}))
         return 2
-    checks = check_preview(site, api)
+    api_prefix = DEFAULT_API_PREFIX
+    if args.api_base_url is not None:
+        base = parse_api_base(args.api_base_url)
+        if base is None:
+            print(json.dumps({'status': 'invalid_api_base_url'}))
+            return 2
+        api, api_prefix = base
+    checks = check_preview(site, api, api_prefix)
     passed = all(checks.values())
     print(json.dumps({'status': 'passed' if passed else 'failed', 'checks': checks}, sort_keys=True))
     return 0 if passed else 1
