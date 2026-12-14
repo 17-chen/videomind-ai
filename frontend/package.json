@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check:deployment": "node scripts/check-deployment.mjs",
     "build:deploy": "npm run check:deployment && npm run build",
+    "test:journey": "node scripts/run-browser-checks.mjs --journey",
     "test:e2e": "node scripts/run-browser-checks.mjs"
   },
   "dependencies": {

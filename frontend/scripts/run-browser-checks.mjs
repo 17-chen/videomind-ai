@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
-import { cp, mkdtemp, mkdir, readdir, realpath, rm } from 'node:fs/promises';
+import { lstat, cp, mkdtemp, mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { browserEnvironment, copyBrowserSource } from './browser-sandbox.mjs';
+import { origins, browserEnvironment, copyBrowserSource } from './browser-sandbox.mjs';
 
 const source = await realpath(fileURLToPath(new URL('..', import.meta.url)));
 const sandbox = await mkdtemp(path.join(tmpdir(), 'videomind-browser-'));
@@ -18,6 +18,11 @@ if (process.env.VIDEOMIND_BROWSER_ARTIFACT_DIR) {
   artifacts = await mkdtemp(path.join(parent, 'run-'));
 }
 const env = browserEnvironment(process.env, sandbox, artifacts);
+const journey = process.argv.includes('--journey');
+if (journey) Object.assign(env, {
+  VIDEOMIND_JOURNEY: '1', NEXT_PUBLIC_SUPABASE_URL: origins.apiOrigin,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'synthetic-only',
+});
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 let active, interrupted = false;
 const stop = signal => { interrupted = true; active?.kill(signal); };
@@ -50,6 +55,15 @@ try {
   try {
     await cp(path.join(sandbox, 'public'), path.join(sandbox, '.next/standalone/public'), { recursive: true });
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (journey) {
+    const backend = path.join(source, '..', 'backend');
+    for (const name of ['app', 'scripts/video_worker.py', 'tests/browser_stack.py']) {
+      await cp(path.join(backend, name), path.join(sandbox, 'backend', name), {
+        recursive: true, filter: async file => !path.basename(file).startsWith('.env') &&
+          path.basename(file) !== '__pycache__' && !(await lstat(file)).isSymbolicLink(),
+      });
+    }
+  }
   await run(['exec', '--no', '--', 'playwright', 'test']);
   console.log(`Browser checks passed. Synthetic report: ${artifacts}`);
   await rm(sandbox, { recursive: true, force: true });
