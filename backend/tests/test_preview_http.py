@@ -42,6 +42,12 @@ def test_preview_passes_and_prints_only_fixed_fields(responses, capsys):
     assert SITE not in output and API not in output
 
 
+def test_preview_accepts_valid_mixed_case_html_media_type(responses, capsys):
+    responses[(SITE, 'GET', '/auth', None)] = (200, {'Content-Type': 'Text/Html ; charset=UTF-8'}, None)
+    assert probe.main(['--site-origin', SITE, '--api-origin', API]) == 0
+    assert json.loads(capsys.readouterr().out)['checks']['login_page_html'] is True
+
+
 @pytest.mark.parametrize(('key', 'response', 'check'), [
     ((SITE, 'GET', '/auth', None), (302, {}, None), 'login_page_html'),
     ((API, 'GET', '/api/v1/health/ready', None), (200, {}, {'status': 'ok'}), 'api_readiness'),

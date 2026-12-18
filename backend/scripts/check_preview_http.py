@@ -66,7 +66,7 @@ def check_preview(site, api, api_prefix=DEFAULT_API_PREFIX):
         value.strip().lower() for value in allowed_headers.get('Access-Control-Allow-Headers', '').split(',')
     }
     return {
-        'login_page_html': page == 200 and page_headers.get('Content-Type', '').split(';')[0].lower() == 'text/html',
+        'login_page_html': page == 200 and page_headers.get('Content-Type', '').split(';')[0].strip().lower() == 'text/html',
         'api_readiness': ready == 200 and isinstance(body, dict) and body.get('status') == 'ready',
         'anonymous_videos_denied': anonymous == 401,
         'anonymous_response_cors': anonymous_headers.get('Access-Control-Allow-Origin') == site,
