@@ -48,6 +48,13 @@ def test_preview_accepts_valid_mixed_case_html_media_type(responses, capsys):
     assert json.loads(capsys.readouterr().out)['checks']['login_page_html'] is True
 
 
+@pytest.mark.parametrize('status', [200, 204])
+def test_preflight_without_cors_permission_is_denied_even_with_success_status(responses, capsys, status):
+    responses[(API, 'OPTIONS', VIDEOS, probe.OTHER_ORIGIN)] = (status, {}, None)
+    assert probe.main(['--site-origin', SITE, '--api-origin', API]) == 0
+    assert json.loads(capsys.readouterr().out)['checks']['untrusted_preflight_denied'] is True
+
+
 @pytest.mark.parametrize(('key', 'response', 'check'), [
     ((SITE, 'GET', '/auth', None), (302, {}, None), 'login_page_html'),
     ((API, 'GET', '/api/v1/health/ready', None), (200, {}, {'status': 'ok'}), 'api_readiness'),

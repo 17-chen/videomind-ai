@@ -77,7 +77,7 @@ def check_preview(site, api, api_prefix=DEFAULT_API_PREFIX):
             and {'authorization', 'content-type'} <= allowed_fields
         ),
         'untrusted_preflight_denied': (
-            rejected in (400, 403) and rejected_headers.get('Access-Control-Allow-Origin') is None
+            rejected in (200, 204, 400, 403) and rejected_headers.get('Access-Control-Allow-Origin') is None
         ),
     }
 
