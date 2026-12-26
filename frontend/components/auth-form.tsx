@@ -9,7 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 type AuthMode = "login" | "signup";
 
-export function AuthForm() {
+export function AuthForm({ inviteOnly }: { inviteOnly: boolean }) {
   const tx = useTranslator();
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -58,13 +58,14 @@ export function AuthForm() {
 
   return (
     <div className="space-y-5">
+      {inviteOnly ? <p className="text-sm font-semibold">{tx("预发布仅限受邀账号登录。")}</p> :
       <div className="grid grid-cols-2 rounded-full border border-border bg-muted p-1">
         {(["login", "signup"] as const).map((item) => (
           <button key={item} type="button" onClick={() => setMode(item)} className={`h-10 rounded-full text-sm font-semibold transition ${mode === item ? "bg-white shadow-sm" : "text-muted-foreground"}`}>
             {item === "login" ? tx("登录") : tx("注册")}
           </button>
         ))}
-      </div>
+      </div>}
       <form onSubmit={submit} className="space-y-3">
         <Input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={tx("邮箱")} />
         <Input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={tx("密码，至少 6 位")} />

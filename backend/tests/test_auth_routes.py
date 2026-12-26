@@ -68,3 +68,29 @@ def test_one_click_route_requires_owner_and_users_model(authenticated_api: TestC
     missing_model = authenticated_api.post(f"/api/v1/videos/{video_id}/run", headers={"Authorization": "Bearer alice"})
     assert missing_model.status_code == 400
     assert "设置" in missing_model.json()["detail"]
+
+
+@pytest.mark.parametrize("ids", ["", " , ", "alice2,bob", "alice@example.com", "*"])
+def test_invitation_required_before_provisioning(authenticated_api, monkeypatch, ids):
+    monkeypatch.setattr(settings, "invite_only", True)
+    monkeypatch.setattr(settings, "invited_user_ids", ids)
+    headers = {"Authorization": "Bearer alice"}
+    assert authenticated_api.get("/api/v1/videos").status_code == 401
+    for path in ("videos", "settings/ai"):
+        assert authenticated_api.get("/api/v1/" + path, headers=headers).status_code == 403
+    assert authenticated_api.post("/api/v1/chat", headers=headers, json={"question": "hello"}).status_code == 403
+    assert authenticated_api.post("/api/v1/videos", headers=headers, json={
+        "url": "https://www.bilibili.com/video/BV1example", "tags": [],
+    }).status_code == 403
+    assert app.dependency_overrides[get_db]().query(User).count() == 0
+
+
+def test_removing_invitation_blocks_existing_session(authenticated_api, monkeypatch):
+    monkeypatch.setattr(settings, "invite_only", True)
+    monkeypatch.setattr(settings, "invited_user_ids", " bob, alice ")
+    headers = {"Authorization": "Bearer alice"}
+    assert authenticated_api.get("/api/v1/videos", headers=headers).status_code == 200
+    monkeypatch.setattr(settings, "invited_user_ids", "bob")
+    assert authenticated_api.get("/api/v1/videos", headers=headers).status_code == 403
+    monkeypatch.setattr(settings, "auth_mode", "demo")
+    assert authenticated_api.get("/api/v1/videos").status_code == 503

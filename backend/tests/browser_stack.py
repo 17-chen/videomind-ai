@@ -68,7 +68,7 @@ def install_auth_fixture(app):
     @app.post("/auth/v1/token")
     async def login(payload: dict):
         email = payload.get("email")
-        if email not in ("reader@example.invalid", "other@example.invalid") or payload.get("password") != "fixture-only":
+        if email not in ("reader@example.invalid", "other@example.invalid", "outsider@example.invalid") or payload.get("password") != "fixture-only":
             raise HTTPException(400)
         user = {"id": email.split("@")[0], "email": email, "user_metadata": {}, "aud": "authenticated"}
         token = jwt.encode({"sub": user["id"], "exp": int(time.time()) + 600}, signing_key)
@@ -119,6 +119,7 @@ if __name__ == "__main__":
         os.environ.update(
             DATABASE_URL="sqlite:///journey.db", AUTO_CREATE_DATABASE_TABLES="false",
             RECOVER_INTERRUPTED_TASKS_ON_STARTUP="false", AUTH_MODE="supabase",
+            INVITE_ONLY="true", INVITED_USER_IDS="reader,other",
             SUPABASE_URL=origins["apiOrigin"], SUPABASE_ANON_KEY="synthetic-only",
             BACKEND_CORS_ORIGINS=origins["appOrigin"], CHROMA_PERSIST_DIR="chroma",
             USER_API_KEY_ENCRYPTION_KEY=Fernet.generate_key().decode(), MIN_MEDIA_FREE_SPACE_MB="0",

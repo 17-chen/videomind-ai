@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 10080
 
     auth_mode: str = "demo"
+    invite_only: bool = False
+    invited_user_ids: str = ""
+
+    @property
+    def invited_subjects(self) -> frozenset[str]:
+        return frozenset(item.strip() for item in self.invited_user_ids.split(",") if item.strip())
+
     supabase_url: str = ""
     supabase_anon_key: str = ""
     file_storage_backend: str = "local"

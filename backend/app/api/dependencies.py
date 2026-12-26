@@ -24,6 +24,8 @@ def get_current_user(
     authorization: str | None = Header(default=None),
 ) -> User:
     if not settings.uses_supabase_auth:
+        if settings.invite_only:
+            raise ApiError("邀请模式需要独立登录", status.HTTP_503_SERVICE_UNAVAILABLE)
         return get_or_create_demo_user(db)
 
     if not authorization or not authorization.startswith("Bearer "):
@@ -34,6 +36,8 @@ def get_current_user(
         raise ApiError("请先登录后再访问", status.HTTP_401_UNAUTHORIZED)
 
     identity = decode_supabase_token(token)
+    if settings.invite_only and identity.subject not in settings.invited_subjects:
+        raise ApiError("此账号尚未获邀参加预发布", status.HTTP_403_FORBIDDEN)
     return get_or_create_authenticated_user(
         db,
         auth_subject=identity.subject,

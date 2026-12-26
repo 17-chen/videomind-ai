@@ -118,6 +118,7 @@ export const translations: Record<string, [string, string]> = {
   "提交失败": ["提交失败", "Submission failed"],
   "登录后，每条视频、笔记和对话只属于你的知识库。": ["登录后，每条视频、笔记和对话只属于你的知识库。", "After signing in, your videos, notes and conversations belong to your own library."],
   "Supabase 尚未配置，当前项目仍运行在本地演示模式。": ["Supabase 尚未配置，当前项目仍运行在本地演示模式。", "Supabase is not configured. The project is in local demo mode."],
+  "预发布仅限受邀账号登录。": ["预发布仅限受邀账号登录。", "Preview access is by invitation only."],
   "注册成功，请前往邮箱完成验证后登录。": ["注册成功，请前往邮箱完成验证后登录。", "Account created. Verify your email before signing in."],
   "认证服务暂不可用，请稍后重试。": ["认证服务暂不可用，请稍后重试。", "Sign in is unavailable. Please try again later."],
   "尚未连接 Supabase。添加项目环境变量后，这里会自动启用。": ["尚未连接 Supabase。添加项目环境变量后，这里会自动启用。", "Supabase is not connected. Sign in will become available after configuration."],

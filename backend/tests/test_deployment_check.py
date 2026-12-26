@@ -205,3 +205,17 @@ def test_separate_cloud_scratch_allows_distinct_valid_registries(deployment_conf
         'worker_reservation_path_valid',
         'worker_disk_free_space_floor_enabled',
     }
+
+
+def test_preview_requires_matching_invitation_settings(deployment_config):
+    config, frontend = deployment_config
+    frontend["PREVIEW_LOGIN_ONLY"] = "true"
+    assert check_configuration(config, frontend)["status"] == "blocked"
+    config.invite_only = True
+    assert check_configuration(config, frontend)["status"] == "blocked"
+    config.invited_user_ids = "synthetic-id"
+    report = check_configuration(config, frontend)
+    assert report["status"] == "configuration_passed"
+    assert "synthetic-id" not in json.dumps(report)
+    frontend.clear()
+    assert not check_configuration(config, frontend)["checks"]["invitation_policy_matches"]

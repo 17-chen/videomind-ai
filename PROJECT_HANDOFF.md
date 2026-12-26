@@ -1,6 +1,12 @@
 # VideoMind AI 完整交接文档
 
-## 当前交接：2026-12-14（优先于下方历史记录）
+## 当前交接 2026-12-27
+
+独立检出基线 `eca5adb`，[CI 通过](https://github.com/17-chen/videomind-ai/actions/runs/50622561561)。新增预发布邀请模式。92 项后端定向检查和 Ruff、21 项前端检查、构建、类型检查、Lint 及 Chromium 登录至引用回跳通过。第三个合成账号认证成功但 API 返回 403。外部认证、模型与下载仍为替身。
+
+下一步接入部署平台及 Supabase，按[部署说明](docs/DEPLOYMENT_READINESS.md)配置。未部署公网服务、未重跑旧任务、未调用付费模型，目标挂载与恢复待验收。
+
+## 历史交接 2026-12-14
 
 本机合成双账号已通过登录、个人设置、提交、独立 Worker、自动显示笔记及引用回跳。[复跑和验证边界](docs/DEPLOYMENT_READINESS.md)。基线 `f2943ad` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/49102826124) 通过。原目录仍在 `65dda5c` 且有差异，本轮使用独立干净检出，后续先核对远端。
 

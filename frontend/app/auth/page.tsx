@@ -18,7 +18,7 @@ export default async function AuthPage() {
         <Panel className="p-7 sm:p-8">
           <h1 className="text-3xl font-black">{tx("你的 AI 记忆空间")}</h1>
           <p className="mb-7 mt-2 text-sm leading-6 text-muted-foreground">{tx("登录后，每条视频、笔记和对话只属于你的知识库。")}</p>
-          <AuthForm />
+          <AuthForm inviteOnly={process.env.PREVIEW_LOGIN_ONLY === "true"} />
         </Panel>
       </div>
     </main>

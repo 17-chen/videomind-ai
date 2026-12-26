@@ -15,6 +15,16 @@ test('private sign-in to Worker notes and a citation back to the submitted video
   expect((await request.get(api + '/videos')).status()).toBe(401);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(origins.appOrigin + '/auth');
+  await expect(page.getByText('预发布仅限受邀账号登录。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '注册' })).toHaveCount(0);
+  const outsider = await request.post(origins.apiOrigin + '/auth/v1/token', {
+    data: { email: 'outsider@example.invalid', password: 'fixture-only' },
+  });
+  expect(outsider.ok()).toBeTruthy();
+  const denied = await request.get(api + '/videos', {
+    headers: { Authorization: 'Bearer ' + (await outsider.json()).access_token },
+  });
+  expect(denied.status()).toBe(403);
   await page.locator('input[type=email]').fill('reader@example.invalid');
   await page.locator('input[type=password]').fill('fixture-only');
   await page.getByRole('button', { name: '进入我的记忆空间' }).click();

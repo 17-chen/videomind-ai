@@ -20,7 +20,7 @@ if (process.env.VIDEOMIND_BROWSER_ARTIFACT_DIR) {
 const env = browserEnvironment(process.env, sandbox, artifacts);
 const journey = process.argv.includes('--journey');
 if (journey) Object.assign(env, {
-  VIDEOMIND_JOURNEY: '1', NEXT_PUBLIC_SUPABASE_URL: origins.apiOrigin,
+  VIDEOMIND_JOURNEY: '1', PREVIEW_LOGIN_ONLY: 'true', NEXT_PUBLIC_SUPABASE_URL: origins.apiOrigin,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'synthetic-only',
 });
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';

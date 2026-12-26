@@ -69,7 +69,7 @@ test('successful login starts a fresh document navigation; failed or missing ses
       '@/lib/supabase/config': { isSupabaseConfigured: true },
       '@/lib/supabase/client': { getSupabaseBrowserClient: () => ({ auth: { signInWithPassword: async () => result } }) },
     }, { window: { location: { replace: url => destinations.push(url) } } });
-    const form = nodes(AuthForm()).find(node => node.type === 'form');
+    const form = nodes(AuthForm({ inviteOnly: false })).find(node => node.type === 'form');
     await form.props.onSubmit({ preventDefault() {} });
     assert.deepEqual(destinations, result.data.session ? ['/dashboard'] : []);
     if (!result.data.session) assert.ok(h.values[5]);

@@ -97,6 +97,9 @@ def check_configuration(config: 'Settings', frontend: Mapping[str, str]) -> dict
 
     checks: dict[str, bool] = {}
     checks['production_mode'] = config.is_production
+    login_only = frontend.get('PREVIEW_LOGIN_ONLY', 'false')
+    checks['invitation_policy_matches'] = login_only == ('true' if config.invite_only else 'false')
+    checks['invited_users_configured'] = not config.invite_only or bool(config.invited_subjects)
     checks['supported_vector_backend'] = config.vector_store_backend in ('chroma', 'pgvector')
     checks['supported_file_backend'] = config.file_storage_backend.lower() in ('local', 'supabase')
     if config.file_storage_backend.lower() == 'supabase':
