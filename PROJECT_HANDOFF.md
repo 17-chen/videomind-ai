@@ -1,5 +1,7 @@
 # VideoMind AI 完整交接文档
 
+2026-12-27 邀请限制 `9901a82` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/51975194499) 全通过。Render 工作区无现有服务，新增 `deploy/render-preview.yaml`，合成配置 33 项预检通过。原 Supabase 项目当前授权不可见，数据库连接返回租户错误，尚未部署。
+
 ## 当前交接 2026-12-27
 
 独立检出基线 `eca5adb`，[CI 通过](https://github.com/17-chen/videomind-ai/actions/runs/50622561561)。新增预发布邀请模式。92 项后端定向检查和 Ruff、21 项前端检查、构建、类型检查、Lint 及 Chromium 登录至引用回跳通过。第三个合成账号认证成功但 API 返回 403。外部认证、模型与下载仍为替身。

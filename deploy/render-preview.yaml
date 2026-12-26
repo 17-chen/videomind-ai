@@ -1,0 +1,106 @@
+# Plan only. Check the target database, migrations, private bucket and empty
+# queue before approval. The Worker consumes existing queued jobs on startup.
+services:
+  - type: web
+    name: videomind-preview-ui
+    runtime: node
+    rootDir: frontend
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci && npm run build:deploy && cp -R .next/static .next/standalone/.next/static && cp -R public .next/standalone/public
+    startCommand: HOSTNAME=0.0.0.0 node .next/standalone/server.js
+    healthCheckPath: /auth
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PREVIEW_LOGIN_ONLY
+        value: "true"
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+
+  - type: web
+    name: videomind-preview-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/health/ready
+    dockerCommand: uvicorn app.main:app --host 0.0.0.0 --port 10000 --no-access-log --no-proxy-headers
+    envVars:
+      - fromGroup: videomind-preview-common
+      - key: BACKEND_CORS_ORIGINS
+        sync: false
+      - key: INVITED_USER_IDS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_SERVICE_KEY
+        sync: false
+      - key: USER_API_KEY_ENCRYPTION_KEY
+        sync: false
+
+  - type: worker
+    name: videomind-preview-worker
+    runtime: docker
+    rootDir: backend
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    dockerCommand: python -m scripts.video_worker
+    envVars:
+      - fromGroup: videomind-preview-common
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: videomind-preview-api
+          envVarKey: DATABASE_URL
+      - key: SUPABASE_URL
+        fromService:
+          type: web
+          name: videomind-preview-api
+          envVarKey: SUPABASE_URL
+      - key: SUPABASE_STORAGE_SERVICE_KEY
+        fromService:
+          type: web
+          name: videomind-preview-api
+          envVarKey: SUPABASE_STORAGE_SERVICE_KEY
+      - key: USER_API_KEY_ENCRYPTION_KEY
+        fromService:
+          type: web
+          name: videomind-preview-api
+          envVarKey: USER_API_KEY_ENCRYPTION_KEY
+
+envVarGroups:
+  - name: videomind-preview-common
+    envVars:
+      - key: APP_ENV
+        value: "production"
+      - key: AUTH_MODE
+        value: "supabase"
+      - key: INVITE_ONLY
+        value: "true"
+      - key: AUTO_CREATE_DATABASE_TABLES
+        value: "false"
+      - key: RECOVER_INTERRUPTED_TASKS_ON_STARTUP
+        value: "false"
+      - key: FILE_STORAGE_BACKEND
+        value: "supabase"
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "videomind-private"
+      - key: VECTOR_STORE_BACKEND
+        value: "pgvector"
+      - key: EMBEDDING_PROVIDER
+        value: "local_hash"
+      - key: ASR_PROVIDER
+        value: "disabled"
+      - key: MAX_ACTIVE_VIDEO_TASKS_PER_USER
+        value: "1"

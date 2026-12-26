@@ -1,5 +1,7 @@
 # Changelog
 
+2026-12-27 新增 Render 预发布三服务配置草案，使用共享私有桶与 pgvector，禁用自动部署。
+
 2026-12-27 新增可选邀请模式，API 在创建用户前核对 Supabase 用户 ID。前端可隐藏注册，部署预检查验两端模式和空名单。
 
 2026-12-14 新增 `npm run test:journey` 并接入 CI。Chromium 通过实际 Next.js、FastAPI 和独立 Worker 验证合成登录、笔记自动出现、问答引用和跨账号访问限制。外部认证、下载与模型均模拟。
