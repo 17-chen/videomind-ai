@@ -54,3 +54,37 @@ def test_unknown_auth_mode_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(settings, "auth_mode", "suapbase")
     with pytest.raises(RuntimeError):
         _ = settings.uses_supabase_auth
+
+
+@pytest.mark.parametrize("failure", [httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout])
+def test_transient_identity_lookup_recovers_once(monkeypatch, failure):
+    configure_auth(monkeypatch)
+    attempts = []
+
+    def get(url, **kwargs):
+        attempts.append(url)
+        if len(attempts) == 1:
+            raise failure("temporary")
+        return httpx.Response(200, json={"id": "alice", "email": "alice@example.invalid"})
+
+    monkeypatch.setattr(httpx, "get", get)
+    assert decode_supabase_token("fixture").subject == "alice"
+    assert len(attempts) == 2
+
+
+@pytest.mark.parametrize("code, expected, calls", [(401, 401, 1), (503, 503, 1), (None, 503, 2)])
+def test_identity_retry_limits_and_denials(monkeypatch, code, expected, calls):
+    configure_auth(monkeypatch)
+    attempts = []
+
+    def get(url, **kwargs):
+        attempts.append(url)
+        if code is None:
+            raise httpx.ConnectError("temporary")
+        return httpx.Response(code)
+
+    monkeypatch.setattr(httpx, "get", get)
+    with pytest.raises(ApiError) as error:
+        decode_supabase_token("fixture")
+    assert error.value.status_code == expected
+    assert len(attempts) == calls

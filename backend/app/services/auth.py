@@ -24,15 +24,22 @@ def decode_supabase_token(token: str) -> AuthIdentity:
     if not settings.supabase_url or not settings.supabase_anon_key:
         raise ApiError("服务端尚未配置 Supabase Auth", status.HTTP_503_SERVICE_UNAVAILABLE)
 
+    # Retry only the read-only identity lookup, never the user's operation.
     try:
-        response = httpx.get(
-            f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
-            headers={
-                "apikey": settings.supabase_anon_key,
-                "Authorization": f"Bearer {token}",
-            },
-            timeout=8.0,
-        )
+        for attempt in range(2):
+            try:
+                response = httpx.get(
+                    f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
+                    headers={
+                        "apikey": settings.supabase_anon_key,
+                        "Authorization": f"Bearer {token}",
+                    },
+                    timeout=4.0,
+                )
+                break
+            except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout):
+                if attempt:
+                    raise
     except httpx.RequestError as exc:
         raise ApiError("认证服务暂不可用", status.HTTP_503_SERVICE_UNAVAILABLE) from exc
 

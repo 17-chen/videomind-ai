@@ -1,5 +1,9 @@
 # VideoMind AI 完整交接文档
 
+## 最新交接 2026-12-27 · Supabase 已恢复
+
+已恢复原免费项目，确认公开注册关闭、私有桶和 pgvector 就绪、三组迁移版本匹配，配置中的原主密钥能解开现有密文。按授权在本机私有配置保留两个已验证且已关联的账号。实际名单拒绝两个名单外临时账号。详情见[云端核查](docs/VERIFICATION_2026-12-27_INVITES.md)。以下暂停记录已过时。Render 方案未应用，不开通付费服务。
+
 2026-12-27 邀请限制 `9901a82` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/51975194499) 全通过。Render 工作区无现有服务，新增 `deploy/render-preview.yaml`，合成配置 33 项预检通过。原 Supabase 项目当前授权不可见，数据库连接返回租户错误，尚未部署。
 
 ## 当前交接 2026-12-27

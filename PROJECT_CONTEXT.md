@@ -1,5 +1,7 @@
 # 项目上下文
 
+2026-12-27 更新：原 Supabase 已恢复，Auth 已关闭公开注册。本机临时预览使用两人名单。云数据库事务联调通过，[测试范围](docs/VERIFICATION_2026-12-27_INVITES.md)。
+
 2026-12-27 邀请限制 `9901a82` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/51975194499) 全通过。Render 工作区无现有服务，新增 `deploy/render-preview.yaml`，合成配置 33 项预检通过。原 Supabase 项目当前授权不可见，数据库连接返回租户错误，尚未部署。
 
 2026-12-27 预发布模板已启用邀请模式，实际服务仍待配置。[部署说明](docs/DEPLOYMENT_READINESS.md) 包含准入与撤销步骤。
