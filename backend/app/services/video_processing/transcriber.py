@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 from pathlib import Path
 from functools import lru_cache
 
@@ -12,6 +14,8 @@ from app.services.video_processing.types import TranscriptResult
 
 
 def transcribe_audio(audio_path: str, video_id: str, api_key: str | None = None) -> TranscriptResult:
+    if settings.asr_provider == "whisper_cpp":
+        return _transcribe_cpp(audio_path, video_id)
     if settings.asr_provider == "faster_whisper":
         return _transcribe_locally(audio_path, video_id)
     if settings.asr_provider == "disabled" and not api_key:
@@ -53,7 +57,31 @@ def transcribe_audio(audio_path: str, video_id: str, api_key: str | None = None)
     return TranscriptResult(video_id=video_id, content=content, source="whisper")
 
 
+def _transcribe_cpp(audio_path: str, video_id: str) -> TranscriptResult:
+    ensure_local_asr_available()
+    # Run one quantized model per task. Release its memory on completion.
+    try:
+        result = subprocess.run(
+            ["whisper-cli", "-m", settings.local_whisper_model, "-f", audio_path,
+             "-t", "1", "-l", "auto", "-nt", "-np", "-ng"],
+            check=True, timeout=settings.audio_extraction_timeout_seconds,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env={"PATH": "/usr/local/bin:/usr/bin:/bin", "OMP_NUM_THREADS": "1"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise VideoProcessingError("本地转写失败，请使用较短的视频重试") from None
+    content = result.stdout.decode("utf-8", errors="replace").strip()
+    if not content:
+        raise VideoProcessingError(t("whisper_empty"))
+    _persist_transcript_file(video_id, content)
+    return TranscriptResult(video_id=video_id, content=content, source="whisper_cpp")
+
+
 def ensure_local_asr_available() -> None:
+    if settings.asr_provider == "whisper_cpp":
+        if not shutil.which("whisper-cli") or not Path(settings.local_whisper_model).is_file():
+            raise VideoProcessingError("本地转写程序或模型不可用")
+        return
     try:
         import faster_whisper  # noqa: F401
     except ImportError as exc:

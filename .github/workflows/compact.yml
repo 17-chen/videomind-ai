@@ -1,0 +1,47 @@
+name: Compact preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'deploy/compact*'
+      - '.github/workflows/compact.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build isolated image with synthetic public configuration
+        run: |
+          docker build -f deploy/compact.Dockerfile -t vm-preview \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://fixture.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_test_only_not_a_real_key .
+      - name: Check missing secrets and local inference with no network
+        run: |
+          if docker run --network none --rm vm-preview; then exit 1; fi
+          docker run --network none --rm --memory 512m --memory-swap 512m vm-preview sh -ec '
+            VECTOR_STORE_BACKEND=pgvector python -c "import app.main, scripts.video_worker"
+            ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 2 /tmp/test.mp3
+            whisper-cli -m /opt/tiny.bin -f /tmp/test.mp3 -l auto -t 1 -nt -np -ng
+          '
+      - name: Check invite routing in a memory-limited container
+        run: |
+          set -eu
+          docker run -d --name invited --memory 512m --memory-swap 512m -p 127.0.0.1:37281:10000 \
+            -e PREVIEW_ORIGIN=https://preview.example.org \
+            -e SUPABASE_URL=https://fixture.supabase.co \
+            -e SUPABASE_ANON_KEY=sb_publishable_test_only_not_a_real_key \
+            -e SUPABASE_STORAGE_SERVICE_KEY=synthetic \
+            -e USER_API_KEY_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr '+/' '-_')" \
+            -e INVITED_USER_IDS="$(cat /proc/sys/kernel/random/uuid),$(cat /proc/sys/kernel/random/uuid)" \
+            -e DATABASE_URL=postgresql+psycopg://test:fixture@fake.pooler.supabase.com/test \
+            --add-host fake.pooler.supabase.com:127.0.0.1 vm-preview
+          trap 'docker logs invited; docker rm -f invited' EXIT
+          base=http://127.0.0.1:37281
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS "$base/auth" -o /tmp/login
+          grep -q '受邀' /tmp/login
+          test "$(curl -sS -o /dev/null -w '%{redirect_url}' "$base/dashboard")" = https://preview.example.org/auth
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/v1/videos")" = 401
+          docker exec invited python -c 'import httpx; assert httpx.get("http://127.0.0.1:18004/api/v1/videos").status_code == 401'

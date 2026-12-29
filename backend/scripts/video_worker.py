@@ -24,11 +24,17 @@ def _heartbeat(task_id: str, worker_id: str, stop: threading.Event) -> None:
             logger.warning("Task lease heartbeat failed for {}: {}", task_id, type(exc).__name__)
 
 
-def main() -> None:
-    configure_logging()
+def main(wake: threading.Event | None = None, stop_worker: threading.Event | None = None) -> None:
+    if wake is None:
+        configure_logging()
     worker_id = new_worker_id()
     logger.info("Video worker started: {}", worker_id)
-    while True:
+    while stop_worker is None or not stop_worker.is_set():
+        if wake is not None:
+            wake.wait()
+            wake.clear()
+            if stop_worker is not None and stop_worker.is_set():
+                return
         try:
             with SessionLocal() as db:
                 recovered = recover_expired_tasks(db)
@@ -36,8 +42,11 @@ def main() -> None:
                     logger.warning("Recovered {} expired video tasks", recovered)
                 task = claim_next_task(db, worker_id)
             if task is None:
-                time.sleep(2)
+                if wake is None:
+                    time.sleep(2)
                 continue
+            if wake is not None:
+                wake.set()  # Drain any remaining work before going idle.
             stop = threading.Event()
             heartbeat = threading.Thread(target=_heartbeat, args=(task.id, worker_id, stop), daemon=True)
             heartbeat.start()
@@ -50,6 +59,8 @@ def main() -> None:
         except Exception as exc:
             logger.error("Video worker loop error: {}", type(exc).__name__)
             time.sleep(2)
+            if wake is not None:
+                wake.set()
 
 
 if __name__ == "__main__":

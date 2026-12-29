@@ -107,7 +107,7 @@ def _process_video(db, video, final_status, object_store, resources):
         video.status = VideoStatus.TRANSCRIBING.value
         db.add(video)
         db.commit()
-        if settings.asr_provider == "faster_whisper":
+        if settings.asr_provider in ("faster_whisper", "whisper_cpp"):
             ensure_local_asr_available()
             asr_key = None
         else:

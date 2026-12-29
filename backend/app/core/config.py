@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     auth_mode: str = "demo"
     invite_only: bool = False
     preview_read_only: bool = False
+    in_process_worker: bool = False
     invited_user_ids: str = ""
 
     @property

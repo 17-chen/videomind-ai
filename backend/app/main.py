@@ -1,4 +1,5 @@
 import re
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from time import perf_counter
@@ -33,8 +34,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             recovered = recover_interrupted_videos(db)
         if recovered:
             logger.warning("Marked {} interrupted local video tasks retryable", recovered)
-    yield
-    logger.info("Stopping {}", settings.app_name)
+    worker = None
+    if settings.in_process_worker and not settings.preview_read_only:
+        from scripts.video_worker import main as run_worker
+        wake, stop = threading.Event(), threading.Event()
+        app.state.worker_wake = wake
+        worker = threading.Thread(target=run_worker, args=(wake, stop), daemon=True)
+        worker.start()
+        wake.set()  # Check the durable queue once after a restart.
+    try:
+        yield
+    finally:
+        if worker is not None:
+            stop.set()
+            wake.set()
+            worker.join(timeout=5)
+            del app.state.worker_wake
+        logger.info("Stopping {}", settings.app_name)
 
 
 app = FastAPI(
@@ -84,6 +100,11 @@ async def trace_request(request: Request, call_next):
             logger.error("Unhandled error request_id={} type={}", request_id, type(exc).__name__)
             response = JSONResponse(status_code=500, content={"detail": t("internal_server_error")})
         status_code = response.status_code
+        wake = getattr(app.state, "worker_wake", None)
+        if wake is not None and (status_code == 202 or (
+            status_code == 200 and request.method == "GET" and request.url.path.endswith("/task")
+        )):
+            wake.set()
         response.headers["X-Request-ID"] = request_id
         return response
     finally:

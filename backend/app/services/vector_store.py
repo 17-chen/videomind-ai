@@ -3,8 +3,6 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
 from fastapi import status
 
 from app.core.config import settings
@@ -37,6 +35,9 @@ class ChromaVectorStore:
     def _collection(self) -> Any:
         try:
             if self._client is None:
+                import chromadb
+                from chromadb.config import Settings as ChromaSettings
+
                 if settings.chroma_mode == "embedded":
                     self._client = chromadb.PersistentClient(
                         path=settings.chroma_persist_dir,

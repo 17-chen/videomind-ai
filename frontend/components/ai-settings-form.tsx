@@ -69,7 +69,7 @@ export function AiSettingsForm() {
       <label className="block text-sm font-semibold">{tx("模型名称")}<Input required value={model} onChange={(e) => setModel(e.target.value)} className="mt-2" placeholder="deepseek-flash" /></label>
       <label className="block text-sm font-semibold">{tx("模型 API Key")}<Input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="mt-2" placeholder={tx("填写新密钥以替换，留空则不修改")} /></label>
       <p className="text-xs leading-5 text-muted-foreground">{tx("首次保存必须填写密钥。以后留空表示保持原密钥。")}</p>
-      {current?.asr_provider === "faster_whisper" ? <p className="rounded-xl bg-muted px-4 py-3 text-xs leading-5 text-muted-foreground">{tx("本地转写已启用。无字幕视频会使用服务器上的模型，不需要 OpenAI 转写密钥。")}</p> : <>
+      {(current?.asr_provider === "faster_whisper" || current?.asr_provider === "whisper_cpp") ? <p className="rounded-xl bg-muted px-4 py-3 text-xs leading-5 text-muted-foreground">{tx("本地转写已启用。无字幕视频会使用服务器上的模型，不需要 OpenAI 转写密钥。")}</p> : <>
         <label className="block text-sm font-semibold">{tx("OpenAI 转写 API Key（可选）")}<Input type="password" autoComplete="off" value={asrKey} onChange={(e) => setAsrKey(e.target.value)} className="mt-2" placeholder={tx("单独设置转写密钥，留空则不修改")} /></label>
         <p className="text-xs leading-5 text-muted-foreground">{tx("当视频没有字幕时，转写需要 OpenAI API Key。若模型服务商是 OpenAI，可直接使用上方的模型密钥。")}</p>
       </>}
