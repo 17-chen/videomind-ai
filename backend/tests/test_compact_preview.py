@@ -29,6 +29,7 @@ def test_compact_isolation_and_fail_closed():
     ui = configure(env, public)
     assert env["AUTH_MODE"] == "supabase" and env["INVITE_ONLY"] == "true"
     assert "verify-full" in env["DATABASE_URL"] and env["IN_PROCESS_WORKER"] == "true"
+    assert "supabase-root.crt" in env["DATABASE_URL"]
     assert ui["PREVIEW_ORIGIN"] == env["RENDER_EXTERNAL_URL"]
     assert ui["PREVIEW_LOGIN_ONLY"] == "true"
     assert not {"DATABASE_URL", "USER_API_KEY_ENCRYPTION_KEY", "SUPABASE_STORAGE_SERVICE_KEY", "INVITED_USER_IDS"} & ui.keys()

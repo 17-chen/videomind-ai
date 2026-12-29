@@ -31,6 +31,7 @@ COPY --from=ui /ui/public /ui/public
 COPY --from=ui /public-config.json /opt/public-config.json
 COPY backend/app app
 COPY backend/scripts/video_worker.py scripts/video_worker.py
+COPY deploy/supabase-root-2021.crt /opt/supabase-root.crt
 COPY deploy/compact.py .
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 RUN useradd -m preview && mkdir -p /ui/.next/cache && chown preview /ui/.next/cache && node --version && whisper-cli --help

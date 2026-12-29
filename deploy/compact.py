@@ -31,7 +31,7 @@ def configure(env, public):
     if db.drivername != "postgresql+psycopg" or not (db.host or "").endswith(".pooler.supabase.com"):
         raise ValueError
     db = db.set(port=6543).update_query_dict({
-        "sslmode": "verify-full", "sslrootcert": "/etc/ssl/certs/ca-certificates.crt", "connect_timeout": "10",
+        "sslmode": "verify-full", "sslrootcert": "/opt/supabase-root.crt", "connect_timeout": "10",
     })
     env.update(
         APP_ENV="production", AUTH_MODE="supabase", INVITE_ONLY="true", INVITED_USER_IDS=",".join(sorted(ids)),

@@ -40,8 +40,15 @@ jobs:
             --add-host fake.pooler.supabase.com:127.0.0.1 vm-preview
           trap 'docker logs invited; docker rm -f invited' EXIT
           base=http://127.0.0.1:37281
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS "$base/auth" -o /tmp/login
+          curl --retry 10 --retry-all-errors --retry-delay 2 --max-time 8 -fsS "$base/auth" -o /tmp/login
           grep -q '受邀' /tmp/login
           test "$(curl -sS -o /dev/null -w '%{redirect_url}' "$base/dashboard")" = https://preview.example.org/auth
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/v1/videos")" = 401
           docker exec invited python -c 'import httpx; assert httpx.get("http://127.0.0.1:18004/api/v1/videos").status_code == 401'
+          docker exec invited sh -ec '
+            ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 2 /tmp/check.mp3
+            whisper-cli -m /opt/tiny.bin -f /tmp/check.mp3 -l auto -t 1 -nt -np -ng
+          '
+          curl -fsS "$base/auth" -o /dev/null
+          docker exec invited cat /sys/fs/cgroup/memory.events
+          test "$(docker exec invited awk '/^oom_kill /{print $2}' /sys/fs/cgroup/memory.events)" = 0

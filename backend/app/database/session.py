@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.core.logging import logger
@@ -9,6 +10,8 @@ from app.database.base import Base
 engine = create_engine(
     settings.database_url,
     pool_pre_ping=True,
+    # A sleeping service must release idle connections to the external pooler.
+    **({"poolclass": NullPool} if settings.in_process_worker and settings.database_transaction_pooler else {}),
     connect_args={"prepare_threshold": None} if settings.database_transaction_pooler else {},
 )
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, class_=Session)

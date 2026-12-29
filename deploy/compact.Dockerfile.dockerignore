@@ -18,3 +18,4 @@
 **/.env*
 **/*.pem
 **/*.key
+!deploy/supabase-root-2021.crt

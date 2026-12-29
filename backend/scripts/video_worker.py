@@ -28,6 +28,7 @@ def main(wake: threading.Event | None = None, stop_worker: threading.Event | Non
     if wake is None:
         configure_logging()
     worker_id = new_worker_id()
+    failures = 0
     logger.info("Video worker started: {}", worker_id)
     while stop_worker is None or not stop_worker.is_set():
         if wake is not None:
@@ -41,6 +42,7 @@ def main(wake: threading.Event | None = None, stop_worker: threading.Event | Non
                 if recovered:
                     logger.warning("Recovered {} expired video tasks", recovered)
                 task = claim_next_task(db, worker_id)
+            failures = 0
             if task is None:
                 if wake is None:
                     time.sleep(2)
@@ -58,9 +60,16 @@ def main(wake: threading.Event | None = None, stop_worker: threading.Event | Non
                 heartbeat.join(timeout=2)
         except Exception as exc:
             logger.error("Video worker loop error: {}", type(exc).__name__)
-            time.sleep(2)
-            if wake is not None:
-                wake.set()
+            if wake is None:
+                time.sleep(2)
+            else:
+                # Do not keep a sleeping host alive during a database outage.
+                failures += 1
+                if failures <= 3:
+                    time.sleep(2)
+                    wake.set()
+                else:
+                    failures = 0
 
 
 if __name__ == "__main__":
