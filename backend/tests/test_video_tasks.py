@@ -465,3 +465,23 @@ def test_media_error_is_safe_in_database_api_and_logs_and_can_be_retried(task_ap
         assert (unrelated / 'keep').read_bytes() == b'keep'
     finally:
         logger.remove(sink)
+
+
+def test_worker_only_claims_current_invitees_in_writable_preview(task_api, monkeypatch):
+    client, engine = task_api
+    video_id = create_video(client)
+    assert client.post(f"/api/v1/videos/{video_id}/process", headers=auth("alice")).status_code == 202
+    monkeypatch.setattr(settings, "invite_only", True)
+    monkeypatch.setattr(settings, "invited_user_ids", "bob")
+    with Session(engine) as db:
+        assert video_tasks.claim_next_task(db, "worker") is None
+        monkeypatch.setattr(settings, "invited_user_ids", "alice")
+        monkeypatch.setattr(settings, "preview_read_only", True)
+        assert video_tasks.claim_next_task(db, "worker") is None
+        monkeypatch.setattr(settings, "preview_read_only", False)
+        task = video_tasks.claim_next_task(db, "worker")
+        assert task.video_id == video_id
+        task.lease_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        db.commit()
+        monkeypatch.setattr(settings, "invited_user_ids", "bob")
+        assert video_tasks.recover_expired_tasks(db) == 0

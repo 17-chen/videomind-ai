@@ -20,6 +20,7 @@ if (process.env.VIDEOMIND_BROWSER_ARTIFACT_DIR) {
 const env = browserEnvironment(process.env, sandbox, artifacts);
 const journey = process.argv.includes('--journey');
 if (journey) Object.assign(env, {
+  NEXT_PUBLIC_API_BASE_URL: '/api/v1', PREVIEW_ORIGIN: origins.appOrigin, PREVIEW_READ_ONLY: 'false',
   VIDEOMIND_JOURNEY: '1', PREVIEW_LOGIN_ONLY: 'true', NEXT_PUBLIC_SUPABASE_URL: origins.apiOrigin,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'synthetic-only',
 });

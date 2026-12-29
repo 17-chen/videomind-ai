@@ -39,10 +39,9 @@ export async function proxy(request: NextRequest) {
 
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims) {
-    if (readOnly) return NextResponse.redirect(new URL("/auth", origin));
-    return NextResponse.redirect(new URL("/auth", request.url));
+    return NextResponse.redirect(new URL("/auth", origin));
   }
-  if (readOnly) {
+  if (readOnly || process.env.PREVIEW_ORIGIN) {
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Frame-Options", "DENY");
@@ -51,5 +50,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static/).*)"]
+  matcher: ["/((?!_next/static/|api/v1/).*)"]
 };

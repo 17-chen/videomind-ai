@@ -98,10 +98,21 @@ def cancel_video_task_for_user(db: Session, user: User, video_id: str) -> VideoT
     return task
 
 
+def _worker_tasks():
+    query = select(VideoTask)
+    if settings.preview_read_only:
+        return query.where(False)
+    if settings.invite_only:
+        if not settings.uses_supabase_auth:
+            return query.where(False)
+        return query.where(VideoTask.user.has(User.auth_subject.in_(settings.invited_subjects)))
+    return query
+
+
 def recover_expired_tasks(db: Session) -> int:
     now = datetime.now(UTC)
     expired = list(db.scalars(
-        select(VideoTask)
+        _worker_tasks()
         .where(VideoTask.status == "running", VideoTask.lease_expires_at < now)
         .with_for_update(skip_locked=True)
     ))
@@ -139,7 +150,7 @@ def recover_expired_tasks(db: Session) -> int:
 
 def claim_next_task(db: Session, worker_id: str) -> VideoTask | None:
     task = db.scalar(
-        select(VideoTask)
+        _worker_tasks()
         .where(VideoTask.status == "queued")
         .order_by(VideoTask.created_at, VideoTask.id)
         .limit(1)

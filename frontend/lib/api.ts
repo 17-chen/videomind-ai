@@ -9,6 +9,13 @@ function getApiBaseUrl() {
 }
 
 async function request<T>(path: string, init?: RequestInit, accessToken?: string): Promise<T> {
+  const confirmKey = typeof window !== "undefined" && BROWSER_API_BASE_URL === "/api/v1" &&
+    init?.method === "POST" && (path === "/chat" || /\/(run|analyze)$/.test(path));
+  if (confirmKey && !window.confirm(document.documentElement.lang.startsWith("en")
+    ? "Use your personal API key? Your model provider may charge you for this request."
+    : "本次操作会使用你自己的 API Key，模型服务商可能按用量向你收费。确认继续吗？")) {
+    throw new Error(document.documentElement.lang.startsWith("en") ? "Cancelled" : "已取消，未发送模型请求。");
+  }
   let token = accessToken;
   if (!token && typeof window !== "undefined") {
     const supabase = getSupabaseBrowserClient();
@@ -18,6 +25,7 @@ async function request<T>(path: string, init?: RequestInit, accessToken?: string
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(confirmKey ? { "X-Confirm-Personal-Key": "yes" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers
     },

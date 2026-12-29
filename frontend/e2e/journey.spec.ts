@@ -3,7 +3,10 @@ import origins from './origins.json';
 
 test('private sign-in to Worker notes and a citation back to the submitted video', async ({ page, request }) => {
   const api = origins.apiOrigin + '/api/v1';
+  const bridge = origins.appOrigin + '/api/v1';
   const unexpected: string[] = [];
+  expect((await request.get(bridge + '/videos')).status()).toBe(401);
+  expect((await request.get(bridge + '/health')).status()).toBe(404);
   await page.context().route('**/*', route => {
     const url = new URL(route.request().url());
     if (![origins.appOrigin, origins.apiOrigin].includes(url.origin)) {
@@ -21,7 +24,7 @@ test('private sign-in to Worker notes and a citation back to the submitted video
     data: { email: 'outsider@example.invalid', password: 'fixture-only' },
   });
   expect(outsider.ok()).toBeTruthy();
-  const denied = await request.get(api + '/videos', {
+  const denied = await request.get(bridge + '/videos', {
     headers: { Authorization: 'Bearer ' + (await outsider.json()).access_token },
   });
   expect(denied.status()).toBe(403);
@@ -46,9 +49,13 @@ test('private sign-in to Worker notes and a citation back to the submitted video
   let reloads = 0;
   page.on('request', req => { if (req.isNavigationRequest() && req.frame() === page.mainFrame()) reloads++; });
   const finished = page.waitForResponse(async res =>
-    res.url() === api + path + '/task' && res.ok() && (await res.json())?.status === 'succeeded',
+    res.url() === bridge + path + '/task' && res.ok() && (await res.json())?.status === 'succeeded',
   { timeout: 25000 });
-  const queued = page.waitForResponse(api + path + '/run');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: '一键处理并入库' }).click();
+  await expect(page.getByText('已取消，未发送模型请求。')).toBeVisible();
+  page.on('dialog', dialog => dialog.accept());
+  const queued = page.waitForResponse(bridge + path + '/run');
   await page.getByRole('button', { name: '一键处理并入库' }).click();
   const response = await queued;
   expect(response.status()).toBe(202);
@@ -60,7 +67,7 @@ test('private sign-in to Worker notes and a citation back to the submitted video
 
   await page.goto('/chat');
   await page.getByRole('textbox').fill('实验的校验编号是什么？');
-  const answer = page.waitForResponse(api + '/chat');
+  const answer = page.waitForResponse(bridge + '/chat');
   await page.getByRole('button', { name: '询问记忆' }).click();
   const result = await (await answer).json();
   expect(result.answer).toContain('M731 [1]');
@@ -75,7 +82,17 @@ test('private sign-in to Worker notes and a citation back to the submitted video
     data: { email: 'other@example.invalid', password: 'fixture-only' },
   });
   const headers = { Authorization: 'Bearer ' + (await login.json()).access_token };
-  expect((await request.get(api + path, { headers })).status()).toBe(404);
+  expect((await request.get(bridge + path, { headers })).status()).toBe(404);
+  const sameOrigin = { ...headers, Origin: origins.appOrigin };
+  const noConfirmation = await request.post(bridge + '/chat', { headers: sameOrigin, data: { question: 'test' } });
+  expect(noConfirmation.status()).toBe(403);
+  expect((await request.put(bridge + '/settings/ai', {
+    headers: { ...headers, Origin: 'https://example.invalid' }, data: {},
+  })).status()).toBe(403);
+  const invalidUpload = await request.post(bridge + '/videos/upload', {
+    headers: sameOrigin, multipart: { file: { name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('test') } },
+  });
+  expect(invalidUpload.status()).toBe(415);
   expect((await request.get(api + path + '/task', { headers })).status()).toBe(404);
   const other = await request.post(api + '/chat', { headers, data: { question: '实验的校验编号是什么？' } });
   expect((await other.json()).sources).toEqual([]);
