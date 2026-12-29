@@ -15,6 +15,7 @@ type VideoDetailPageProps = {
 };
 
 export default async function VideoDetailPage({ params }: VideoDetailPageProps) {
+  const readOnly = process.env.PREVIEW_READ_ONLY === "true";
   const tx = await getServerTranslator();
   const language = await getServerLanguage();
   const { id } = await params;
@@ -25,7 +26,7 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
   const points = video.summary?.key_points ?? [];
 
   return (
-    <AppShell>
+    <AppShell readOnly={readOnly}>
       <div className="space-y-7">
         <Link href="/library" className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-muted-foreground shadow-panel hover:text-foreground">
           <ArrowLeft size={16} />
@@ -80,7 +81,7 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
           </div>
         </Panel>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className={readOnly ? "grid gap-6" : "grid gap-6 lg:grid-cols-[1fr_360px]"}>
           <div className="space-y-6">
             <Panel className="p-6 sm:p-7">
               <div className="mb-6 flex items-center gap-3">
@@ -127,7 +128,7 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
               {video.summary ? (
                 <div className="space-y-3">
                   <NoteActions title={title} content={video.summary.markdown_note ?? ""} />
-                  <VideoEditor video={video} mode="note" />
+                  {!readOnly && <VideoEditor video={video} mode="note" />}
                   <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-[24px] border border-border bg-white p-5 text-sm leading-7">
                     {video.summary.markdown_note}
                   </pre>
@@ -138,7 +139,7 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
             </Panel>
           </div>
 
-          <aside className="space-y-4">
+          {!readOnly && <aside className="space-y-4">
             <Panel className="p-6"><VideoEditor video={video} mode="metadata" /></Panel>
             <Panel className="sticky top-24 p-6">
               <p className="text-2xl font-black">{tx("AI Actions")}</p>
@@ -166,7 +167,7 @@ export default async function VideoDetailPage({ params }: VideoDetailPageProps) 
                 </div>
               ) : null}
             </Panel>
-          </aside>
+          </aside>}
         </div>
       </div>
     </AppShell>

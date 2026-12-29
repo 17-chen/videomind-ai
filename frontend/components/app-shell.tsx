@@ -8,7 +8,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { useTranslator } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+const allItems = [
   { href: "/", label: "首页", icon: LayoutDashboard },
   { href: "/dashboard", label: "工作台", icon: PlaySquare },
   { href: "/library", label: "知识库", icon: Library },
@@ -16,7 +16,8 @@ const navItems = [
   { href: "/settings", label: "设置", icon: Settings }
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, readOnly = false }: { children: React.ReactNode; readOnly?: boolean }) {
+  const navItems = readOnly ? allItems.filter(item => item.href === "/library") : allItems;
   const pathname = usePathname();
   const tx = useTranslator();
 
@@ -56,9 +57,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2"><LanguageSwitch /><AuthStatus /></div>
         </div>
       </header>
+      {readOnly && <p className="bg-muted p-2 text-center text-sm">{tx("只读预览 · 仅可查看已有视频和笔记")}</p>}
       <main className="page-enter mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       <nav className="fixed inset-x-3 bottom-3 z-30 rounded-full border border-border bg-white/90 px-2 py-2 shadow-float backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-6 gap-1">
+        <div className={readOnly ? "grid grid-cols-2 gap-1" : "grid grid-cols-6 gap-1"}>
           {navItems.map((item) => {
             const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
             const Icon = item.icon;

@@ -346,3 +346,26 @@ test('whitespace-only chat does not reach the API even when submitted directly',
   assert.equal(calls, 0);
   assert.equal(nodes(h.render()).find(node => node.props?.type === 'submit').props.disabled, true);
 });
+
+test('read-only preview restricts routes and keeps redirects on the configured HTTPS origin', async () => {
+  const env = { PREVIEW_READ_ONLY: 'true', PREVIEW_ORIGIN: 'https://preview.example.org' };
+  const { proxy } = load('proxy.ts', {
+    'next/server': { NextResponse: class extends Response {
+      static next() { return new Response(); }
+    } },
+    '@supabase/ssr': { createServerClient: () => ({ auth: { getClaims: async () => ({ data: null }) } }) },
+    '@/lib/supabase/config': { isSupabaseConfigured: true },
+  }, { process: { env }, URL });
+  const visit = (pathname, method = 'GET') => proxy({
+    nextUrl: { pathname }, url: 'http://127.0.0.1:13003' + pathname, method,
+  });
+  assert.equal((await visit('/auth')).status, 503);
+  env.PREVIEW_LOGIN_ONLY = 'true';
+  assert.equal((await visit('/auth')).status, 200);
+  assert.equal((await visit('/library', 'POST')).status, 405);
+  for (const path of ['/settings', '/chat', '/api/v1/videos', '/videos/invalid']) {
+    assert.equal((await visit(path)).status, 404);
+  }
+  assert.equal((await visit('/dashboard')).headers.get('location'), env.PREVIEW_ORIGIN + '/library');
+  assert.equal((await visit('/library')).headers.get('location'), env.PREVIEW_ORIGIN + '/auth');
+});

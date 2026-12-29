@@ -1,6 +1,7 @@
 from collections.abc import Generator
 
 from fastapi import Depends, Header, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.session import SessionLocal
@@ -23,6 +24,8 @@ def get_current_user(
     db: Session = Depends(get_db),
     authorization: str | None = Header(default=None),
 ) -> User:
+    if settings.preview_read_only and not settings.invite_only:
+        raise ApiError("只读预览需要邀请名单", status.HTTP_503_SERVICE_UNAVAILABLE)
     if not settings.uses_supabase_auth:
         if settings.invite_only:
             raise ApiError("邀请模式需要独立登录", status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -38,6 +41,12 @@ def get_current_user(
     identity = decode_supabase_token(token)
     if settings.invite_only and identity.subject not in settings.invited_subjects:
         raise ApiError("此账号尚未获邀参加预发布", status.HTTP_403_FORBIDDEN)
+    if settings.preview_read_only:
+        # Even a GET normally syncs profile metadata. Never provision or update here.
+        user = db.scalar(select(User).where(User.auth_subject == identity.subject))
+        if user is None:
+            raise ApiError("只读预览需要已关联的账号", status.HTTP_403_FORBIDDEN)
+        return user
     return get_or_create_authenticated_user(
         db,
         auth_subject=identity.subject,

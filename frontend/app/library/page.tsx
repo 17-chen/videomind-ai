@@ -16,6 +16,7 @@ type LibraryPageProps = {
 };
 
 export default async function LibraryPage({ searchParams }: LibraryPageProps) {
+  const readOnly = process.env.PREVIEW_READ_ONLY === "true";
   const tx = await getServerTranslator();
   const params = await searchParams;
   const filters = {
@@ -29,14 +30,14 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
     listVideoCategories(accessToken).catch(() => []),
   ]);
   if (!data) {
-    return <AppShell><ApiErrorPanel /></AppShell>;
+    return <AppShell readOnly={readOnly}><ApiErrorPanel /></AppShell>;
   }
   const lastPage = Math.max(1, Math.ceil(data.total / LIBRARY_PAGE_SIZE));
   if (page > lastPage) redirect(libraryHref(filters, lastPage));
   const hasFilters = Boolean(filters.search || filters.category);
 
   return (
-    <AppShell>
+    <AppShell readOnly={readOnly}>
       <div className="space-y-7">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>

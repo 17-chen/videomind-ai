@@ -1,3 +1,4 @@
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from time import perf_counter
@@ -21,13 +22,13 @@ from app.services.videos import recover_interrupted_videos
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     logger.info("Starting {}", settings.app_name)
-    if settings.auto_create_database_tables:
+    if settings.auto_create_database_tables and not settings.preview_read_only:
         if settings.is_production:
             logger.warning("AUTO_CREATE_DATABASE_TABLES is enabled in production; use Alembic migrations instead")
         create_database_tables()
     else:
         logger.info("Skipping automatic table creation; database schema is managed by Alembic")
-    if not settings.is_production and settings.recover_interrupted_tasks_on_startup:
+    if not settings.preview_read_only and not settings.is_production and settings.recover_interrupted_tasks_on_startup:
         with SessionLocal() as db:
             recovered = recover_interrupted_videos(db)
         if recovered:
@@ -70,7 +71,15 @@ async def trace_request(request: Request, call_next):
     status_code = 500
     try:
         try:
-            response = await call_next(request)
+            if settings.preview_read_only and (
+                request.method != "GET" or not re.fullmatch(
+                    re.escape(settings.api_v1_prefix) + r"/videos(?:/categories|/[0-9a-fA-F-]{36})?",
+                    request.url.path,
+                )
+            ):
+                response = JSONResponse(status_code=403, content={"detail": "仅开放知识库只读预览"})
+            else:
+                response = await call_next(request)
         except Exception as exc:
             logger.error("Unhandled error request_id={} type={}", request_id, type(exc).__name__)
             response = JSONResponse(status_code=500, content={"detail": t("internal_server_error")})

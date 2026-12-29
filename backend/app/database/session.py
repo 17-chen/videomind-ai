@@ -5,7 +5,12 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.database.base import Base
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# A transaction pool can switch PostgreSQL sessions between requests.
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    connect_args={"prepare_threshold": None} if settings.database_transaction_pooler else {},
+)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, class_=Session)
 
 

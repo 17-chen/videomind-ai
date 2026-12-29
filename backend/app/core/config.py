@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     auth_mode: str = "demo"
     invite_only: bool = False
+    preview_read_only: bool = False
     invited_user_ids: str = ""
 
     @property
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
     supabase_storage_bucket: str = "videomind-private"
 
     database_url: str = "postgresql+psycopg://videomind:videomind_dev_password@postgres:5432/videomind"
+    database_transaction_pooler: bool = False
     auto_create_database_tables: bool = True
 
     vector_store_backend: str = "chroma"

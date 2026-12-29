@@ -1,8 +1,10 @@
 # 项目上下文
 
+2026-12-29 [临时 HTTPS 只读预览](docs/READ_ONLY_PREVIEW.md) 已验证邀请登录页、匿名跳转和写入拒绝。保留两名已关联账号，注册关闭。事务池 6543 连续八次只读测试通过。本机 100 项后端定向测试、22 项前端测试、Ruff、lint、类型检查和隔离构建通过。 下一步由受邀者跨设备核对已有笔记。隧道随本机停止，固定部署、真实模型、双用户与持久化恢复未验收。继续零付费，禁止重跑既有任务。
+
 2026-12-27 更新：原 Supabase 已恢复，Auth 已关闭公开注册。本机临时预览使用两人名单。云数据库事务联调通过，[测试范围](docs/VERIFICATION_2026-12-27_INVITES.md)。
 
-2026-12-27 邀请限制 `9901a82` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/51975194499) 全通过。Render 工作区无现有服务，新增 `deploy/render-preview.yaml`，合成配置 33 项预检通过。原 Supabase 项目当前授权不可见，数据库连接返回租户错误，尚未部署。
+2026-12-27 邀请限制 `9901a82` 的 [CI](https://github.com/17-chen/videomind-ai/actions/runs/51975194499) 全通过。Render 工作区无现有服务，新增 `deploy/render-preview.yaml`，合成配置 33 项预检通过。当时 Supabase 暂不可用，后已恢复。Render 未部署。
 
 2026-12-27 预发布模板已启用邀请模式，实际服务仍待配置。[部署说明](docs/DEPLOYMENT_READINESS.md) 包含准入与撤销步骤。
 

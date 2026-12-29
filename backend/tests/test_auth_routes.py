@@ -94,3 +94,43 @@ def test_removing_invitation_blocks_existing_session(authenticated_api, monkeypa
     assert authenticated_api.get("/api/v1/videos", headers=headers).status_code == 403
     monkeypatch.setattr(settings, "auth_mode", "demo")
     assert authenticated_api.get("/api/v1/videos").status_code == 503
+
+
+def test_read_only_preview_limits_access_to_existing_invited_users(authenticated_api, monkeypatch):
+    client = authenticated_api
+    alice = {"Authorization": "Bearer alice"}
+    bob = {"Authorization": "Bearer bob"}
+    created = client.post("/api/v1/videos", headers=alice, json={
+        "url": "https://www.bilibili.com/video/BV1example", "tags": [],
+    })
+    detail = "/api/v1/videos/" + created.json()["id"]
+    assert client.get("/api/v1/videos", headers=bob).status_code == 200
+    monkeypatch.setattr(settings, "preview_read_only", True)
+    assert client.get("/api/v1/videos", headers=alice).status_code == 503
+    monkeypatch.setattr(settings, "invite_only", True)
+    monkeypatch.setattr(settings, "invited_user_ids", "alice,bob,new")
+    db = app.dependency_overrides[get_db]()
+    monkeypatch.setattr(db, "commit", lambda: pytest.fail("unexpected commit"))
+    assert client.get("/api/v1/videos").status_code == 401
+    assert client.get("/api/v1/videos", headers={"Authorization": "Bearer new"}).status_code == 403
+    assert client.get("/api/v1/videos/categories", headers=alice).status_code == 200
+    assert client.get(detail, headers=alice).status_code == 200
+    assert client.get(detail, headers=bob).status_code == 404
+    assert client.get("/api/v1/videos", headers=bob).json()["total"] == 0
+    for method, path in (
+        ("GET", "/api/v1/settings/ai"), ("POST", "/api/v1/videos"), ("POST", "/api/v1/chat"),
+        ("POST", detail + "/run"), ("PATCH", detail), ("DELETE", detail),
+    ):
+        assert client.request(method, path, headers=alice).status_code == 403
+    monkeypatch.setattr(settings, "invited_user_ids", "bob")
+    assert client.get(detail, headers=alice).status_code == 403
+
+
+def test_read_only_startup_skips_schema_and_task_mutation(monkeypatch):
+    monkeypatch.setattr(settings, "preview_read_only", True)
+    monkeypatch.setattr(settings, "auto_create_database_tables", True)
+    monkeypatch.setattr(settings, "recover_interrupted_tasks_on_startup", True)
+    monkeypatch.setattr("app.main.create_database_tables", lambda: pytest.fail("schema mutation"))
+    monkeypatch.setattr("app.main.SessionLocal", lambda: pytest.fail("task recovery"))
+    with TestClient(app) as client:
+        assert client.get("/api/v1/videos").status_code == 503
