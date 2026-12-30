@@ -112,3 +112,26 @@ def test_invalid_api_base_never_makes_a_request(monkeypatch, capsys, base):
     monkeypatch.setattr(probe, 'request', request)
     assert probe.main(['--site-origin', SITE, '--api-base-url', base]) == 2
     assert json.loads(capsys.readouterr().out) == {'status': 'invalid_api_base_url'}
+
+
+@pytest.mark.parametrize('failure', [None, 'login', 'redirect', 'data', 'ready', 'timeout'])
+def test_compact_checks_verified_origin_without_writes(monkeypatch, capsys, failure):
+    def request(origin, method, path, *, timeout):
+        assert origin == SITE and method == 'GET'
+        if path == '/auth':
+            assert timeout == 90
+            return (None if failure == 'timeout' else 200), {
+                'Content-Type': 'application/json' if failure == 'login' else 'text/html',
+            }, None
+        assert timeout == 15
+        if path.endswith('/health/ready'):
+            return (200 if failure == 'ready' else 404), {}, None
+        if path.startswith('/api/'):
+            return (200 if failure == 'data' else 401), {}, None
+        return 307, {'Location': (API if failure == 'redirect' else SITE) + '/auth'}, None
+
+    monkeypatch.setattr(probe, 'request', request)
+    assert probe.main(['--site-origin', SITE, '--compact']) == int(failure is not None)
+    output = capsys.readouterr().out
+    assert SITE not in output and API not in output
+    assert len(json.loads(output)['checks']) == 8

@@ -1,5 +1,7 @@
 # Changelog
 
+2026-12-30 [Railway 固定 HTTPS](docs/COMPACT_PREVIEW.md) 已部署。私有项目 preview 环境锁定 c773ae7，开启休眠，原两人邀请制保留。新增 --compact 同域探测，切换后八项通过。
+
 2026-12-30 [单容器预发布](docs/COMPACT_PREVIEW.md) 已支持固定域名、按需唤醒 Worker、轻量本地转写和 Supabase 专用公共根证书。
 
 2026-12-29 [完整邀请制预发布](docs/INVITED_PREVIEW.md) 已替换只读入口。用户确认原账号可登录。恢复工作台、上传、笔记编辑、设置和引用问答，使用本人 Key，计费操作需确认。独立 Worker 已启动，本机离线转写实测通过。

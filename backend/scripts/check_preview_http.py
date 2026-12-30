@@ -12,8 +12,8 @@ OTHER_ORIGIN = 'https://untrusted.invalid'
 DEFAULT_API_PREFIX = '/api/v1'
 
 
-def request(origin, method, path, headers=None, *, read_json=False):
-    connection = HTTPSConnection(urlsplit(origin).hostname, timeout=5)
+def request(origin, method, path, headers=None, *, read_json=False, timeout=5):
+    connection = HTTPSConnection(urlsplit(origin).hostname, timeout=timeout)
     try:
         # Direct requests use verified TLS and never follow redirects.
         connection.request(method, path, headers=headers or {})
@@ -82,10 +82,28 @@ def check_preview(site, api, api_prefix=DEFAULT_API_PREFIX):
     }
 
 
+def check_compact(site):
+    # Wake once without following redirects. Never send secrets or trigger writes.
+    code, headers, _ = request(site, 'GET', '/auth', timeout=90)
+    checks = {
+        'login_page_html': code == 200 and headers.get('Content-Type', '').split(';')[0].strip().lower() == 'text/html',
+    }
+    for page in ('dashboard', 'library', 'chat', 'settings'):
+        code, headers, _ = request(site, 'GET', '/' + page, timeout=15)
+        checks[page + '_requires_login'] = code in (302, 303, 307) and headers.get('Location') == site + '/auth'
+    for path, name in (('videos', 'videos'), ('settings/ai', 'settings')):
+        code, headers, _ = request(site, 'GET', DEFAULT_API_PREFIX + '/' + path, timeout=15)
+        checks['anonymous_' + name + '_denied'] = code == 401
+    code, _, _ = request(site, 'GET', DEFAULT_API_PREFIX + '/health/ready', timeout=15)
+    checks['internal_health_private'] = code == 404
+    return checks
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--site-origin', required=True)
     api_arguments = parser.add_mutually_exclusive_group(required=True)
+    api_arguments.add_argument('--compact', action='store_true', help='Check the same-origin invite-only container')
     api_arguments.add_argument('--api-origin', help='API HTTPS origin using the default /api/v1 prefix')
     api_arguments.add_argument('--api-base-url', help='Full API HTTPS base URL including its route prefix')
     args = parser.parse_args(argv)
@@ -101,7 +119,7 @@ def main(argv=None):
             print(json.dumps({'status': 'invalid_api_base_url'}))
             return 2
         api, api_prefix = base
-    checks = check_preview(site, api, api_prefix)
+    checks = check_compact(site) if args.compact else check_preview(site, api, api_prefix)
     passed = all(checks.values())
     print(json.dumps({'status': 'passed' if passed else 'failed', 'checks': checks}, sort_keys=True))
     return 0 if passed else 1
